@@ -1,12 +1,32 @@
-import express from "express";
+import express, { type Response, type NextFunction } from "express";
 import { GoogleGenAI } from "@google/genai";
 import dotenv from "dotenv";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import fs from "node:fs/promises";
 import { existsSync } from "node:fs";
 import crypto from "node:crypto";
 import os from "node:os";
+import { isDatabaseConfigured } from "./src/db/index.ts";
+import {
+  deleteMediaAssetByKey,
+  deleteModuleBySlug,
+  deleteProjectBySlug,
+  deleteResearchBySlug,
+  deleteResourceBySlug,
+  getCmsBootstrap,
+  getOrCreateUser,
+  insertRfpLeadDb,
+  listRfpLeadsDb,
+  sanitizeSafeUrl,
+  saveSiteSetting,
+  updateRfpLeadStatusDb,
+  upsertMediaAsset,
+  upsertModule,
+  upsertProject,
+  upsertResearch,
+  upsertResource,
+} from "./src/db/repository.ts";
+import { requireAuth, type AuthRequest } from "./src/middleware/auth.ts";
 
 dotenv.config();
 
@@ -14,19 +34,19 @@ const isTestEnv = process.env.NODE_ENV === "test" || Boolean(process.env.VITEST)
 const isStrict = process.env.STRICT_MODE === "true";
 const PORT = process.env.NODE_ENV === "production"
   ? Number(process.env.PORT ?? 8080)
-  : Number(process.env.API_PORT ?? 3001);
+  : Number(process.env.PORT ?? 3000);
 const DATA_DIR = isTestEnv ? os.tmpdir() : path.join(process.cwd(), "data");
 const LEADS_FILE = path.join(DATA_DIR, isTestEnv ? "munarq-vitest-rfp-leads.json" : "rfp_leads.json");
 
-// Fail-fast or warning on ephemeral filesystems without webhook in production
-if (!process.env.RFP_WEBHOOK_URL && process.env.NODE_ENV === "production") {
+// Fail-fast or warning on ephemeral filesystems without webhook in production (unless Cloud SQL is configured)
+if (!process.env.RFP_WEBHOOK_URL && !isDatabaseConfigured() && process.env.NODE_ENV === "production") {
   if (isStrict) {
-    throw new Error("[MUNΛRQ FATAL] RFP_WEBHOOK_URL requerida en producción cuando STRICT_MODE=true.");
+    throw new Error("[MUNΛRQ FATAL] RFP_WEBHOOK_URL o Cloud SQL requerido en producción cuando STRICT_MODE=true.");
   }
-  console.warn("⚠️  [MUNΛRQ] MODO DEMO: los leads NO se persistirán tras restart. Configura RFP_WEBHOOK_URL.");
+  console.warn("⚠️  [MUNΛRQ] MODO DEMO: los leads NO se persistirán tras restart. Configura RFP_WEBHOOK_URL o PostgreSQL.");
 }
 
-// Ensure data directory exists
+// Ensure data directory exists for local/test fallback
 async function ensureDataStorage() {
   try {
     await fs.mkdir(path.dirname(LEADS_FILE), { recursive: true });
@@ -62,7 +82,7 @@ function queueWriteLead(newLead: Record<string, unknown>): Promise<void> {
 }
 
 const app = express();
-app.use(express.json({ limit: "64kb" }));
+app.use(express.json({ limit: "256kb" }));
 
 // In-memory IP rate limiters
 const rfpRateLimitMap = new Map<string, { count: number; resetTime: number }>();
@@ -103,14 +123,261 @@ setInterval(() => {
   }
 }, 5 * 60 * 1000);
 
+const requireAdmin = async (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const uid = req.user?.uid;
+    const email = req.user?.email ?? "";
+    const name = typeof req.user?.name === "string" ? req.user.name : null;
+    if (!uid || !email) {
+      res.status(401).json({ error: "unauthorized", message: "Cuenta autenticada sin correo verificable." });
+      return;
+    }
+    const dbUser = await getOrCreateUser(uid, email, name);
+    req.userRole = dbUser.role;
+    if (dbUser.role !== "admin") {
+      res.status(403).json({
+        error: "forbidden",
+        message: "Tu cuenta no tiene permisos de administración en MUNΛRQ.",
+      });
+      return;
+    }
+    next();
+  } catch (err) {
+    console.error("[admin] auth check error:", err);
+    res.status(500).json({ error: "auth_error", message: "Error al verificar permisos de administración." });
+  }
+};
+
 app.get("/api/health", (_req, res) => {
   res.json({
     ok: true,
     gemini: Boolean(process.env.GEMINI_API_KEY),
-    demoMode: !process.env.RFP_WEBHOOK_URL,
+    database: isDatabaseConfigured(),
+    demoMode: !process.env.RFP_WEBHOOK_URL && !isDatabaseConfigured(),
     strict: isStrict,
     ts: new Date().toISOString(),
   });
+});
+
+app.get("/api/cms/bootstrap", async (_req, res) => {
+  try {
+    const payload = await getCmsBootstrap(false);
+    res.json(payload);
+  } catch (err) {
+    console.error("[cms] bootstrap failed:", err);
+    res.status(500).json({
+      error: "cms_unavailable",
+      message: "No se pudo cargar el contenido dinámico de la plataforma.",
+    });
+  }
+});
+
+app.get("/api/admin/me", requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const uid = req.user!.uid;
+    const email = req.user!.email ?? "";
+    const name = typeof req.user!.name === "string" ? req.user!.name : null;
+    const dbUser = await getOrCreateUser(uid, email, name);
+    res.json({
+      authenticated: true,
+      isAdmin: dbUser.role === "admin",
+      user: {
+        uid: dbUser.uid,
+        email: dbUser.email,
+        name: dbUser.name,
+        role: dbUser.role,
+      },
+    });
+  } catch (err) {
+    console.error("[admin/me] error:", err);
+    res.status(500).json({ error: "auth_error", message: "No se pudo validar el perfil administrativo." });
+  }
+});
+
+app.get("/api/admin/cms", requireAuth, requireAdmin, async (_req, res) => {
+  try {
+    const [cms, leads] = await Promise.all([
+      getCmsBootstrap(true),
+      listRfpLeadsDb(),
+    ]);
+    res.json({ ...cms, leads });
+  } catch (err) {
+    console.error("[admin/cms] error:", err);
+    res.status(500).json({ error: "cms_error", message: "Error al consultar el catálogo CMS." });
+  }
+});
+
+app.put("/api/admin/projects", requireAuth, requireAdmin, async (req, res) => {
+  const body = req.body ?? {};
+  if (!body.slug || !body.title || typeof body.slug !== "string" || typeof body.title !== "string") {
+    res.status(400).json({ error: "invalid_payload", message: "El slug y el título del proyecto son obligatorios." });
+    return;
+  }
+  try {
+    const saved = await upsertProject(body);
+    res.json({ ok: true, project: saved });
+  } catch (err) {
+    console.error("[admin/projects] upsert error:", err);
+    res.status(500).json({ error: "save_failed", message: "No se pudo guardar el proyecto." });
+  }
+});
+
+app.delete("/api/admin/projects/:slug", requireAuth, requireAdmin, async (req, res) => {
+  try {
+    await deleteProjectBySlug(req.params.slug);
+    res.json({ ok: true });
+  } catch (err) {
+    console.error("[admin/projects] delete error:", err);
+    res.status(500).json({ error: "delete_failed", message: "No se pudo eliminar el proyecto." });
+  }
+});
+
+app.put("/api/admin/research", requireAuth, requireAdmin, async (req, res) => {
+  const body = req.body ?? {};
+  if (!body.slug || !body.title || typeof body.slug !== "string" || typeof body.title !== "string") {
+    res.status(400).json({ error: "invalid_payload", message: "El slug y el título del artículo son obligatorios." });
+    return;
+  }
+  try {
+    const saved = await upsertResearch(body);
+    res.json({ ok: true, article: saved });
+  } catch (err) {
+    console.error("[admin/research] upsert error:", err);
+    res.status(500).json({ error: "save_failed", message: "No se pudo guardar el artículo." });
+  }
+});
+
+app.delete("/api/admin/research/:slug", requireAuth, requireAdmin, async (req, res) => {
+  try {
+    await deleteResearchBySlug(req.params.slug);
+    res.json({ ok: true });
+  } catch (err) {
+    console.error("[admin/research] delete error:", err);
+    res.status(500).json({ error: "delete_failed", message: "No se pudo eliminar el artículo." });
+  }
+});
+
+app.put("/api/admin/modules", requireAuth, requireAdmin, async (req, res) => {
+  const body = req.body ?? {};
+  const allowedCategories = new Set(["BIM", "STRUCTURAL", "ENVIRONMENTAL", "COMPUTATIONAL"]);
+  const allowedStatuses = new Set(["DRAFT", "BETA", "PUBLISHED", "ARCHIVED"]);
+  if (
+    !body.slug ||
+    !body.name ||
+    !allowedCategories.has(body.category) ||
+    !allowedStatuses.has(body.status)
+  ) {
+    res.status(400).json({
+      error: "invalid_payload",
+      message: "Slug, nombre, categoría y estado válidos son obligatorios para registrar un módulo.",
+    });
+    return;
+  }
+  try {
+    const saved = await upsertModule(body);
+    res.json({ ok: true, module: saved });
+  } catch (err) {
+    console.error("[admin/modules] upsert error:", err);
+    res.status(500).json({ error: "save_failed", message: "No se pudo registrar el módulo." });
+  }
+});
+
+app.delete("/api/admin/modules/:slug", requireAuth, requireAdmin, async (req, res) => {
+  try {
+    await deleteModuleBySlug(req.params.slug);
+    res.json({ ok: true });
+  } catch (err) {
+    console.error("[admin/modules] delete error:", err);
+    res.status(500).json({ error: "delete_failed", message: "No se pudo eliminar el módulo." });
+  }
+});
+
+app.put("/api/admin/resources", requireAuth, requireAdmin, async (req, res) => {
+  const body = req.body ?? {};
+  if (!body.slug || !body.title || typeof body.slug !== "string" || typeof body.title !== "string") {
+    res.status(400).json({ error: "invalid_payload", message: "El slug y el título del recurso son obligatorios." });
+    return;
+  }
+  try {
+    const saved = await upsertResource(body);
+    res.json({ ok: true, resource: saved });
+  } catch (err) {
+    console.error("[admin/resources] upsert error:", err);
+    res.status(500).json({ error: "save_failed", message: "No se pudo guardar el recurso." });
+  }
+});
+
+app.delete("/api/admin/resources/:slug", requireAuth, requireAdmin, async (req, res) => {
+  try {
+    await deleteResourceBySlug(req.params.slug);
+    res.json({ ok: true });
+  } catch (err) {
+    console.error("[admin/resources] delete error:", err);
+    res.status(500).json({ error: "delete_failed", message: "No se pudo eliminar el recurso." });
+  }
+});
+
+app.put("/api/admin/media", requireAuth, requireAdmin, async (req, res) => {
+  const body = req.body ?? {};
+  const safeUrl = sanitizeSafeUrl(body.url, false);
+  if (!body.key || !body.title || !safeUrl || safeUrl === "/") {
+    res.status(400).json({
+      error: "invalid_payload",
+      message: "Clave, título y URL válida (https:// o asset:) son obligatorios.",
+    });
+    return;
+  }
+  try {
+    const saved = await upsertMediaAsset({ ...body, url: safeUrl });
+    res.json({ ok: true, media: saved });
+  } catch (err) {
+    console.error("[admin/media] upsert error:", err);
+    res.status(500).json({ error: "save_failed", message: "No se pudo guardar el activo multimedia." });
+  }
+});
+
+app.delete("/api/admin/media/:key", requireAuth, requireAdmin, async (req, res) => {
+  try {
+    await deleteMediaAssetByKey(req.params.key);
+    res.json({ ok: true });
+  } catch (err) {
+    console.error("[admin/media] delete error:", err);
+    res.status(500).json({ error: "delete_failed", message: "No se pudo eliminar el activo multimedia." });
+  }
+});
+
+app.put("/api/admin/settings/:key", requireAuth, requireAdmin, async (req, res) => {
+  const key = req.params.key;
+  if (key !== "navigation" && key !== "homepage") {
+    res.status(400).json({ error: "invalid_setting", message: "Clave de configuración no admitida." });
+    return;
+  }
+  try {
+    await saveSiteSetting(key, req.body ?? {});
+    res.json({ ok: true });
+  } catch (err) {
+    console.error("[admin/settings] save error:", err);
+    res.status(500).json({ error: "save_failed", message: "No se pudo actualizar la configuración del sitio." });
+  }
+});
+
+app.patch("/api/admin/leads/:referenceId", requireAuth, requireAdmin, async (req, res) => {
+  const status = req.body?.status;
+  if (!["new", "contacted", "qualified", "archived"].includes(status)) {
+    res.status(400).json({ error: "invalid_status", message: "Estado de solicitud inválido." });
+    return;
+  }
+  try {
+    await updateRfpLeadStatusDb(req.params.referenceId, status);
+    res.json({ ok: true });
+  } catch (err) {
+    console.error("[admin/leads] patch error:", err);
+    res.status(500).json({ error: "save_failed", message: "No se pudo actualizar el estado de la solicitud." });
+  }
 });
 
 app.post("/api/rfp", async (req, res) => {
@@ -218,8 +485,11 @@ app.post("/api/rfp", async (req, res) => {
     status: "new",
   };
 
-  // 7. Persistent disk storage via serialized atomic queue (no race conditions)
+  // 7. Persistent storage (PostgreSQL Cloud SQL when active + atomic queue fallback)
   try {
+    if (isDatabaseConfigured() && !isTestEnv) {
+      await insertRfpLeadDb(newLead);
+    }
     await queueWriteLead(newLead);
     // Log without exposing customer PII (no name, email, or telephone)
     console.log(`[MUNΛRQ RFP] Pliego persistido: ${cleanRef} [${isCorporateEmail ? "CORP" : "PART"}] desde ${clientIp}`);
@@ -368,15 +638,31 @@ app.use("/api", (_req, res) => {
   res.status(404).json({ error: "not_found", message: "Ruta de API no encontrada." });
 });
 
-if (process.env.NODE_ENV === "production") {
-  const dist = path.join(process.cwd(), "dist");
-  app.use(express.static(dist));
-  app.get("*", (_req, res) => res.sendFile(path.join(dist, "index.html")));
+async function startServer() {
+  if (process.env.NODE_ENV === "production") {
+    const dist = path.join(process.cwd(), "dist");
+    app.use(express.static(dist));
+    app.get("*", (_req, res) => res.sendFile(path.join(dist, "index.html")));
+  } else {
+    const { createServer: createViteServer } = await import("vite");
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: "spa",
+    });
+    app.use(vite.middlewares);
+  }
+
+  app.listen(PORT, "0.0.0.0", () => {
+    console.log(
+      `[MUNΛRQ] server on :${PORT} (gemini=${Boolean(process.env.GEMINI_API_KEY)}, db=${isDatabaseConfigured()}, strict=${isStrict})`
+    );
+  });
 }
 
-if (process.env.NODE_ENV !== "test" && !process.env.VITEST) {
-  app.listen(PORT, () => {
-    console.log(`[MUNΛRQ] api on :${PORT} (gemini=${Boolean(process.env.GEMINI_API_KEY)}, strict=${isStrict})`);
+if (!isTestEnv) {
+  startServer().catch((err) => {
+    console.error("[MUNΛRQ] fatal startup error:", err);
+    process.exit(1);
   });
 }
 

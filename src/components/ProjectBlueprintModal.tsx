@@ -1,5 +1,6 @@
 import { useEffect } from "react";
-import { projects } from "@/lib/projects";
+import { useCms } from "@/cms/CmsContext";
+import { resolveMediaSrc } from "@/core/media/assetMap";
 
 // ─── Tipos ─────────────────────────────────────────────────────────────
 export interface BlueprintProject {
@@ -64,12 +65,20 @@ function fallbackMaterials(type: string) {
 
 // ─── Componente ────────────────────────────────────────────────────────
 export function ProjectBlueprintModal({ project: propProject, projectSlug, onClose }: Props) {
+  const { cms } = useCms();
+  const cmsMatch = projectSlug
+    ? cms.projects.find(
+        (p) => p.slug === projectSlug || p.slug === projectSlug.replace(/^project-/, "")
+      )
+    : undefined;
+
   const project: BlueprintProject | null =
     propProject ??
-    (projectSlug
-      ? ((projects.find(
-          (p) => p.slug === projectSlug || p.slug === projectSlug.replace(/^project-/, "")
-        ) as unknown as BlueprintProject | undefined) ?? null)
+    (cmsMatch
+      ? {
+          ...cmsMatch,
+          image: resolveMediaSrc(cmsMatch.imageKey, cms.media) || "",
+        }
       : null);
 
   // Lock scroll + esc para cerrar

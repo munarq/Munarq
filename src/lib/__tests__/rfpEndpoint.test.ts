@@ -155,4 +155,32 @@ describe("/api/rfp endpoint validation and security suite", () => {
     expect(res.status).toBe(404);
     expect(res.body.error).toBe("not_found");
   });
+
+  it("GET /api/cms/bootstrap returns dynamic projects, modules, research, resources, and navigation", async () => {
+    const res = await request(app).get("/api/cms/bootstrap");
+    expect(res.status).toBe(200);
+    expect(Array.isArray(res.body.projects)).toBe(true);
+    expect(Array.isArray(res.body.modules)).toBe(true);
+    expect(Array.isArray(res.body.research)).toBe(true);
+    expect(Array.isArray(res.body.resources)).toBe(true);
+    expect(Array.isArray(res.body.navigation)).toBe(true);
+    expect(res.body.homepage).toBeDefined();
+  });
+
+  it("enforces authentication on /api/admin/* endpoints (401 without Bearer token)", async () => {
+    const cmsRes = await request(app).get("/api/admin/cms");
+    expect(cmsRes.status).toBe(401);
+    expect(cmsRes.body.error).toBe("unauthorized");
+
+    const modRes = await request(app)
+      .put("/api/admin/modules")
+      .send({ slug: "hack", name: "Hack", category: "BIM", status: "PUBLISHED" });
+    expect(modRes.status).toBe(401);
+
+    const badTokenRes = await request(app)
+      .get("/api/admin/me")
+      .set("Authorization", "Bearer invalid-token-string");
+    expect(badTokenRes.status).toBe(401);
+  });
 });
+
