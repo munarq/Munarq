@@ -42,7 +42,7 @@ export const resources: Resource[] = [
       { label: "Actualización", value: "v3.13 · 2026" },
     ],
     paymentLink: "",
-    waitlistEmail: "studio@munarq.mx",
+    waitlistEmail: "munarq.studio@gmail.com",
   },
   {
     slug: "qto-push",
@@ -63,7 +63,7 @@ export const resources: Resource[] = [
       { label: "Actualización", value: "v6 · 2026" },
     ],
     paymentLink: "",
-    waitlistEmail: "studio@munarq.mx",
+    waitlistEmail: "munarq.studio@gmail.com",
   },
   {
     slug: "motores-zero-dependency",
@@ -84,7 +84,7 @@ export const resources: Resource[] = [
       { label: "Actualización", value: "v1 · 2026" },
     ],
     paymentLink: "",
-    waitlistEmail: "studio@munarq.mx",
+    waitlistEmail: "munarq.studio@gmail.com",
   },
   {
     slug: "matriz-envolvente",
@@ -105,6 +105,6 @@ export const resources: Resource[] = [
       { label: "Actualización", value: "v1 · 2026" },
     ],
     paymentLink: "",
-    waitlistEmail: "studio@munarq.mx",
+    waitlistEmail: "munarq.studio@gmail.com",
   },
 ];

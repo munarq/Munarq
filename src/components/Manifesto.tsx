@@ -8,8 +8,12 @@ export function Manifesto() {
     >
       <div className="max-w-[1600px] mx-auto px-6 md:px-12 py-24 md:py-40 grid md:grid-cols-12 gap-10">
         <div className="md:col-span-3">
-          <p className="font-mono text-[10px] tracking-editorial uppercase text-carbon dark:text-concrete/60">
+          <div className="w-10 h-1 bg-moss dark:bg-moss-bright mb-4" aria-hidden />
+          <p className="font-ui font-semibold text-[10px] tracking-editorial uppercase text-moss dark:text-moss-bright">
             04 — Manifesto
+          </p>
+          <p className="mt-2 font-mono text-[10px] tracking-editorial uppercase text-carbon dark:text-concrete/50">
+            Principios Tectónicos
           </p>
         </div>
         <Reveal className="md:col-span-8 md:col-start-5">

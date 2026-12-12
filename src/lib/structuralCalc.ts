@@ -1,8 +1,8 @@
 export const MATERIALS = {
-  concrete: { label: "Hormigón visto", co2: 410, E: 30e9 },
-  steel:    { label: "Acero S355",     co2: 1850, E: 210e9 },
-  timber:   { label: "Madera CLT",     co2: 120, E: 12e9 },
-  stone:    { label: "Piedra local",   co2: 90,  E: 25e9 },
+  concrete: { label: "Hormigón puzolánico", co2: 410, E: 30e9, code: "PORTLAND" },
+  steel:    { label: "Acero S355",          co2: 1850, E: 210e9, code: "STEEL" },
+  timber:   { label: "Madera CLT FSC",      co2: 120, E: 12e9, code: "TIMBER" },
+  stone:    { label: "Piedra local",        co2: 90,  E: 25e9, code: "STONE" },
 } as const;
 
 export type MaterialKey = keyof typeof MATERIALS;

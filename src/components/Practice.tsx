@@ -1,10 +1,13 @@
 import { Reveal } from "./Reveal";
+import practiceConcreteImg from "@/assets/images/practice_concrete_detail_1796460611190.jpg";
 
 interface PracticeProps {
+  onOpenContact?: () => void;
   onOpenCommission?: () => void;
 }
 
-export function Practice({ onOpenCommission }: PracticeProps) {
+export function Practice({ onOpenContact, onOpenCommission }: PracticeProps) {
+  const handleOpen = onOpenContact || onOpenCommission;
   return (
     <section
       id="practice"
@@ -22,7 +25,7 @@ export function Practice({ onOpenCommission }: PracticeProps) {
             la materia mineral <span className="italic font-light text-moss dark:text-moss-bright">y el algoritmo.</span>
           </h2>
         </div>
-        <div className="text-left md:text-right font-mono text-[9px] sm:text-[10px] tracking-wider sm:tracking-editorial uppercase text-carbon dark:text-concrete/60 space-y-1">
+        <div className="text-left md:text-right font-mono text-[10px] tracking-editorial uppercase text-carbon dark:text-concrete/60 space-y-1">
           <p>Taller Tectónico · CDMX / Oaxaca</p>
           <p className="text-moss dark:text-moss-bright">Bioclimática · EN 1995-1-1 · LCA A1–A3</p>
         </div>
@@ -62,18 +65,18 @@ export function Practice({ onOpenCommission }: PracticeProps) {
           </Reveal>
 
           <div className="pt-6 flex flex-wrap items-center gap-4">
-            {onOpenCommission && (
+            {handleOpen && (
               <button
                 type="button"
-                onClick={onOpenCommission}
-                className="inline-flex items-center gap-2 px-6 py-3 bg-onyx text-concrete dark:bg-moss dark:text-concrete font-ui text-[10px] tracking-editorial uppercase hover:bg-moss dark:hover:bg-moss-bright transition-colors cursor-pointer"
+                onClick={handleOpen}
+                className="inline-flex items-center gap-2 px-6 py-3 bg-onyx text-concrete dark:bg-moss dark:text-concrete font-ui font-semibold text-[10px] tracking-editorial uppercase hover:bg-moss dark:hover:bg-moss-bright transition-colors cursor-pointer whitespace-nowrap"
               >
-                Iniciar Encargo // RFP →
+                Iniciar Conversación →
               </button>
             )}
             <a
               href="#works"
-              className="inline-flex items-center gap-2 px-6 py-3 border border-onyx/20 dark:border-concrete/20 font-ui text-[10px] tracking-editorial uppercase text-onyx dark:text-concrete hover:bg-onyx hover:text-concrete dark:hover:bg-moss transition-colors"
+              className="inline-flex items-center gap-2 px-6 py-3 border border-onyx/20 dark:border-concrete/20 font-ui text-[10px] tracking-editorial uppercase text-onyx dark:text-concrete hover:bg-onyx hover:text-concrete dark:hover:bg-moss transition-colors whitespace-nowrap"
             >
               Consultar Obras Construidas
             </a>
@@ -84,10 +87,10 @@ export function Practice({ onOpenCommission }: PracticeProps) {
         <div className="md:col-span-5 bg-pure dark:bg-dark-surface border border-onyx/20 dark:border-concrete/20 p-6 sm:p-8">
           <div className="w-12 h-1 bg-moss dark:bg-moss-bright mb-4" aria-hidden />
           <div className="font-ui font-semibold text-[10px] tracking-[0.18em] uppercase text-moss dark:text-moss-bright pb-3 border-b border-onyx/20 dark:border-concrete/20">
-            Ficha de Estudio // Canon MUNΛRQ
+            Ficha de Estudio · Canon MUNΛRQ
           </div>
 
-          <dl className="mt-4 space-y-0 text-sm">
+          <dl className="mt-4 space-y-0 text-sm tabular-nums">
             <div className="flex items-baseline justify-between py-2.5 border-b border-onyx/10 dark:border-concrete/10">
               <dt className="font-ui text-[11px] tracking-[0.12em] uppercase text-carbon dark:text-concrete/60">
                 Fundación
@@ -119,7 +122,7 @@ export function Practice({ onOpenCommission }: PracticeProps) {
               <dt className="font-ui text-[11px] tracking-[0.12em] uppercase text-carbon dark:text-concrete/60">
                 Superficie proyectada
               </dt>
-              <dd className="font-ui font-medium text-sm text-onyx dark:text-concrete text-right">
+              <dd className="font-mono font-medium text-sm text-onyx dark:text-concrete text-right">
                 18,400 m² en cartera
               </dd>
             </div>
@@ -128,7 +131,7 @@ export function Practice({ onOpenCommission }: PracticeProps) {
               <dt className="font-ui text-[11px] tracking-[0.12em] uppercase text-carbon dark:text-concrete/60">
                 Balance CO₂e objetivo
               </dt>
-              <dd className="font-ui font-bold text-sm text-moss dark:text-moss-bright text-right">
+              <dd className="font-mono font-bold text-sm text-moss dark:text-moss-bright text-right">
                 −450 t por proyecto
               </dd>
             </div>
@@ -147,7 +150,7 @@ export function Practice({ onOpenCommission }: PracticeProps) {
                 Laboratorio activo
               </dt>
               <dd className="font-mono text-xs text-onyx dark:text-concrete text-right">
-                Research Lab // Transecto
+                Research Lab · Transecto
               </dd>
             </div>
           </dl>
@@ -163,14 +166,15 @@ export function Practice({ onOpenCommission }: PracticeProps) {
       <Reveal className="mt-16 border border-onyx/20 dark:border-concrete/20 bg-onyx overflow-hidden">
         <div className="group relative w-full aspect-[21/9] sm:aspect-[24/8] overflow-hidden">
           <img
-            src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=2000&q=80&auto=format&fit=crop"
-            alt="Materia tectónica de encofrado y corteza mineral - MUNΛRQ Studio"
+            src={practiceConcreteImg}
+            alt="Detalle macro de encofrado de hormigón ciclópeo con árido basáltico y colonización de musgo"
             className="w-full h-full object-cover grayscale transition-all duration-700 group-hover:grayscale-0 group-hover:scale-[1.02]"
             loading="lazy"
+            decoding="async"
           />
         </div>
         <div className="px-6 py-3 bg-concrete dark:bg-dark-canvas border-t border-onyx/15 dark:border-concrete/15 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-[10px] font-mono uppercase text-carbon dark:text-concrete/60">
-          <span>DOCUMENTO MATERIAL // ENCOFRADO DE HORMIGÓN CICLÓPEO CON ÁRIDO BASÁLTICO</span>
+          <span>DOCUMENTO MATERIAL · ENCOFRADO DE HORMIGÓN CICLÓPEO CON ÁRIDO BASÁLTICO</span>
           <span>VALLE DE BRAVO · COTA 1,840 MSNM</span>
         </div>
       </Reveal>

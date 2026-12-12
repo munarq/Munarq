@@ -12,7 +12,10 @@ export interface BlueprintProject {
   area: string;
   coords: string;
   image: string;
-  // Opcionales — si no existen, los defaults se aplican
+  description?: string;
+  system?: string;
+  carbonMetric?: string;
+  span?: string;
   code?: string;
   line?: string;
   client?: string;
@@ -61,7 +64,6 @@ function fallbackMaterials(type: string) {
 
 // ─── Componente ────────────────────────────────────────────────────────
 export function ProjectBlueprintModal({ project: propProject, projectSlug, onClose }: Props) {
-  // Resolve project from prop or slug
   const project: BlueprintProject | null =
     propProject ??
     (projectSlug
@@ -88,7 +90,11 @@ export function ProjectBlueprintModal({ project: propProject, projectSlug, onClo
   const rawMaterials = project.materials;
   const materials: Array<{ name: string; spec: string; co2: string }> =
     Array.isArray(rawMaterials) && rawMaterials.length > 0 && typeof rawMaterials[0].co2 === "string"
-      ? (rawMaterials as Array<{ name: string; spec: string; co2: string }>)
+      ? rawMaterials.map((m) => ({
+          name: m.name,
+          spec: [m.role, m.origin].filter(Boolean).join(" · ") || m.spec || "Especificación técnica validada",
+          co2: m.co2 ?? "+60 kg/m³",
+        }))
       : Array.isArray(rawMaterials) && rawMaterials.length > 0
       ? rawMaterials.map((m, idx) => ({
           name: m.name,
@@ -108,28 +114,29 @@ export function ProjectBlueprintModal({ project: propProject, projectSlug, onClo
       role="dialog"
       aria-modal="true"
       aria-labelledby="blueprint-title"
-      className="fixed inset-0 z-[100] bg-onyx/70 dark:bg-black/80 backdrop-blur-sm flex items-start md:items-center justify-center p-4 md:p-8 overflow-y-auto"
+      className="fixed inset-0 z-[100] bg-onyx/75 dark:bg-black/85 backdrop-blur-sm flex items-start md:items-center justify-center p-4 md:p-8 overflow-y-auto"
       onClick={onClose}
     >
       <article
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-6xl bg-concrete dark:bg-dark-canvas border border-onyx/20 dark:border-concrete/20 my-8 shadow-2xl"
+        className="w-full max-w-6xl bg-concrete dark:bg-dark-canvas border border-onyx/20 dark:border-concrete/20 my-8"
       >
         {/* ── Header bar ──────────────────────────────────────── */}
         <div className="flex items-center justify-between border-b border-onyx/20 dark:border-concrete/20 px-6 md:px-10 py-4">
           <div className="flex items-center gap-4">
             <div className="w-6 h-1 bg-moss dark:bg-moss-bright" aria-hidden />
             <span className="font-ui font-semibold text-[10px] tracking-editorial uppercase text-onyx dark:text-concrete">
-              Pliego Técnico // {project.index}
+              Pliego Técnico · {project.index}
             </span>
-            <span className="hidden md:inline font-mono text-[10px] text-carbon dark:text-concrete/60">
+            <span className="hidden md:inline font-mono text-[10px] text-carbon dark:text-concrete/60 tabular-nums">
               {project.coords}
             </span>
           </div>
           <button
+            type="button"
             onClick={onClose}
             aria-label="Cerrar pliego"
-            className="font-ui text-[10px] tracking-editorial uppercase text-carbon dark:text-concrete/60 hover:text-moss dark:hover:text-moss-bright transition-colors cursor-pointer"
+            className="font-ui font-semibold text-[10px] tracking-editorial uppercase text-carbon dark:text-concrete/60 hover:text-moss dark:hover:text-moss-bright transition-colors cursor-pointer py-1 px-2"
           >
             Cerrar ✕
           </button>
@@ -140,25 +147,24 @@ export function ProjectBlueprintModal({ project: propProject, projectSlug, onClo
           {/* Barra moss 4px */}
           <div className="w-16 h-1 bg-moss dark:bg-moss-bright mb-6" aria-hidden />
 
-          {/* Título Barlow Light uppercase — NO Cormorant. Regla Tapia. */}
+          {/* Título Barlow Light uppercase — Regla Tapia */}
           <h2
             id="blueprint-title"
-            className="font-ui font-light text-4xl md:text-6xl tracking-[0.15em] uppercase text-onyx dark:text-concrete leading-none"
+            className="font-ui font-light text-4xl md:text-6xl tracking-[0.15em] uppercase text-onyx dark:text-concrete leading-none text-balance"
           >
             {project.title}
           </h2>
 
           {/* Subtítulo Barlow carbon */}
           <p className="mt-3 font-ui text-sm tracking-[0.12em] uppercase text-carbon dark:text-concrete/60">
-            {line} — {project.location}
+            {line} — {project.location} · {project.year}
           </p>
 
           {/* Prosa Inter */}
-          <p className="mt-6 max-w-2xl font-sans text-base leading-relaxed text-onyx/80 dark:text-concrete/70">
-            {project.type} emplazado en {project.location}, {project.area} de superficie
-            construida. Estructura de {levels} niveles con crujía de {crujia} y altura
-            libre de {height}. Memoria constructiva verificada bajo EN 1995-1-1 y
-            balance de carbono A1–A3 auditado.
+          <p className="mt-6 max-w-2xl font-sans text-base leading-relaxed text-onyx/80 dark:text-concrete/75">
+            {project.description
+              ? project.description
+              : `${project.type} emplazado en ${project.location}, ${project.area} de superficie construida. Estructura de ${levels} niveles con crujía de ${crujia} y altura libre de ${height}. Memoria constructiva verificada bajo EN 1995-1-1 y balance de carbono A1–A3 auditado.`}
           </p>
         </header>
 
@@ -177,29 +183,30 @@ export function ProjectBlueprintModal({ project: propProject, projectSlug, onClo
             </div>
 
             <div className="border border-onyx/20 dark:border-concrete/20 bg-pure dark:bg-dark-surface">
-              <BlueprintSVG project={project} />
+              <BlueprintSVG project={project} crujia={crujia} />
             </div>
 
             <p className="mt-3 font-mono text-[9px] tracking-[0.2em] uppercase text-carbon dark:text-concrete/50">
-              Corte esquemático sin escala · Cotas en metros
+              Corte esquemático · Cotas reales en metros
             </p>
 
             {/* Identificación — tabla Tapia */}
             <SectionLabel className="mt-8">Identificación</SectionLabel>
-            <dl className="mt-4 space-y-0">
-              <Row label="Código" value={code} />
+            <dl className="mt-4 space-y-0 tabular-nums">
+              <Row label="Código" value={code} mono />
               <Row label="Línea" value={line} />
               <Row label="Cliente" value={project.client ?? "Privado"} />
               <Row label="Emplazamiento" value={project.location} />
-              <Row label="Superficie" value={project.area} />
+              <Row label="Superficie" value={project.area} mono />
             </dl>
 
             {/* Estructura — tabla Tapia */}
             <SectionLabel className="mt-10">Estructura</SectionLabel>
-            <dl className="mt-4 space-y-0">
-              <Row label="Crujía" value={crujia} />
-              <Row label="Altura libre" value={height} />
-              <Row label="Niveles" value={levels} />
+            <dl className="mt-4 space-y-0 tabular-nums">
+              <Row label="Sistema" value={project.system ?? "Estructura tectónica mixta"} />
+              <Row label="Crujía" value={crujia} mono />
+              <Row label="Altura libre" value={height} mono />
+              <Row label="Niveles" value={levels} mono />
               <Row label="Coordenadas" value={project.coords} mono />
             </dl>
           </div>
@@ -208,7 +215,7 @@ export function ProjectBlueprintModal({ project: propProject, projectSlug, onClo
           <div className="md:col-span-5 px-6 md:px-10 py-10">
             <SectionLabel>Matriz de materiales</SectionLabel>
 
-            <table className="mt-4 w-full text-sm border-collapse">
+            <table className="mt-4 w-full text-sm border-collapse tabular-nums">
               <thead>
                 <tr className="border-b border-onyx/20 dark:border-concrete/20">
                   <th className="py-2 text-left font-ui text-[10px] tracking-editorial uppercase text-carbon dark:text-concrete/60 font-semibold">
@@ -229,16 +236,16 @@ export function ProjectBlueprintModal({ project: propProject, projectSlug, onClo
                         : ""
                     }
                   >
-                    <td className="py-3 pr-3 align-top">
+                    <td className="py-3 px-2 pr-3 align-top">
                       <div className="font-ui font-semibold text-[11px] tracking-[0.12em] uppercase text-onyx dark:text-concrete">
                         {m.name}
                       </div>
-                      <div className="mt-1 font-sans text-xs leading-relaxed text-carbon dark:text-concrete/60">
+                      <div className="mt-1 font-sans text-xs leading-relaxed text-carbon dark:text-concrete/65">
                         {m.spec}
                       </div>
                     </td>
-                    <td className="py-3 text-right align-top whitespace-nowrap">
-                      <span className="font-ui font-semibold text-sm text-onyx dark:text-concrete">
+                    <td className="py-3 px-2 text-right align-top whitespace-nowrap">
+                      <span className="font-mono font-semibold text-xs text-onyx dark:text-concrete">
                         {m.co2.split(" ")[0]}
                       </span>{" "}
                       <span className="font-ui text-[10px] text-carbon dark:text-concrete/60">
@@ -251,18 +258,18 @@ export function ProjectBlueprintModal({ project: propProject, projectSlug, onClo
             </table>
 
             <p className="mt-4 font-mono text-[9px] tracking-[0.2em] uppercase text-carbon dark:text-concrete/50">
-              Balance A1–A3 · EN 15804
+              {project.carbonMetric ? `${project.carbonMetric} · EN 15804` : "Balance A1–A3 · EN 15804"}
             </p>
 
             {/* Acción */}
             <div className="mt-10 pt-6 border-t border-onyx/20 dark:border-concrete/20">
               <a
-                href={`mailto:studio@munarq.mx?subject=Consulta%20${encodeURIComponent(
+                href={`mailto:munarq.studio@gmail.com?subject=Consulta%20${encodeURIComponent(
                   project.title
                 )}%20(${code})&body=Hola%20MUNΛRQ%2C%20me%20interesa%20el%20pliego%20${encodeURIComponent(
                   project.title
                 )}.`}
-                className="inline-flex items-center gap-2 px-5 py-2.5 bg-onyx text-concrete dark:bg-moss dark:text-concrete font-ui text-[10px] tracking-editorial uppercase hover:bg-moss dark:hover:bg-moss-bright transition-colors"
+                className="inline-flex items-center gap-2 px-5 py-3 bg-onyx text-concrete dark:bg-moss dark:text-concrete font-ui font-semibold text-[10px] tracking-editorial uppercase hover:bg-moss dark:hover:bg-moss-bright transition-colors"
               >
                 Solicitar pliego completo →
               </a>
@@ -302,14 +309,14 @@ function Row({
   mono?: boolean;
 }) {
   return (
-    <div className="flex items-baseline justify-between py-2 border-b border-onyx/10 dark:border-concrete/10 last:border-b-0">
-      <dt className="font-ui text-[11px] tracking-[0.12em] uppercase text-carbon dark:text-concrete/60">
+    <div className="flex items-baseline justify-between gap-4 py-2 border-b border-onyx/10 dark:border-concrete/10 last:border-b-0">
+      <dt className="font-ui text-[11px] tracking-[0.12em] uppercase text-carbon dark:text-concrete/60 shrink-0">
         {label}
       </dt>
       <dd
         className={
           mono
-            ? "font-mono text-xs text-onyx dark:text-concrete"
+            ? "font-mono text-xs text-onyx dark:text-concrete text-right"
             : "font-ui font-medium text-sm text-onyx dark:text-concrete text-right"
         }
       >
@@ -319,18 +326,20 @@ function Row({
   );
 }
 
-// ─── SVG planta ────────────────────────────────────────────────────────
-function BlueprintSVG({ project }: { project: BlueprintProject }) {
+// ─── SVG planta parametrizada por proyecto ─────────────────────────────
+function BlueprintSVG({ project, crujia }: { project: BlueprintProject; crujia: string }) {
+  const isPavilion = project.slug === "pabellon-mineral";
+  const isGreenhouse = project.slug === "invernadero-urbano";
+
   return (
     <svg
       viewBox="0 0 600 400"
       className="w-full h-auto text-onyx dark:text-concrete"
       role="img"
-      aria-label={`Planta arquitectónica de ${project.title}`}
+      aria-label={`Planta arquitectónica esquemática de ${project.title}`}
     >
-      {/* Grid de fondo */}
       <defs>
-        <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+        <pattern id={`grid-${project.slug}`} width="20" height="20" patternUnits="userSpaceOnUse">
           <path
             d="M 20 0 L 0 0 0 20"
             fill="none"
@@ -340,7 +349,7 @@ function BlueprintSVG({ project }: { project: BlueprintProject }) {
           />
         </pattern>
       </defs>
-      <rect x="0" y="0" width="600" height="400" fill="url(#grid)" />
+      <rect x="0" y="0" width="600" height="400" fill={`url(#grid-${project.slug})`} />
 
       {/* Contorno edificio */}
       <rect
@@ -353,20 +362,37 @@ function BlueprintSVG({ project }: { project: BlueprintProject }) {
         strokeWidth="1.5"
       />
 
-      {/* Particiones interiores */}
-      <line x1="80" y1="200" x2="300" y2="200" stroke="currentColor" strokeWidth="1" />
-      <line x1="300" y1="60" x2="300" y2="340" stroke="currentColor" strokeWidth="1" />
-      <line x1="300" y1="260" x2="520" y2="260" stroke="currentColor" strokeWidth="1" />
-
-      {/* Hueco de puerta */}
-      <line x1="295" y1="200" x2="305" y2="200" stroke="var(--color-concrete)" strokeWidth="2" />
-      <path
-        d="M 295 200 Q 295 185 305 185"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="0.5"
-        strokeDasharray="2,2"
-      />
+      {/* Particiones específicas por tipología */}
+      {isPavilion ? (
+        <>
+          <line x1="80" y1="160" x2="520" y2="160" stroke="currentColor" strokeWidth="1" strokeDasharray="4,4" />
+          {[140, 220, 300, 380, 460].map((cx) => (
+            <rect key={cx} x={cx - 4} y={156} width="8" height="8" fill="currentColor" />
+          ))}
+          <line x1="360" y1="60" x2="360" y2="340" stroke="currentColor" strokeWidth="1" />
+        </>
+      ) : isGreenhouse ? (
+        <>
+          {[190, 300, 410].map((vx) => (
+            <line key={vx} x1={vx} y1="60" x2={vx} y2="340" stroke="currentColor" strokeWidth="0.8" />
+          ))}
+          <rect x="140" y="120" width="320" height="160" fill="none" stroke="currentColor" strokeWidth="0.75" strokeDasharray="3,3" />
+        </>
+      ) : (
+        <>
+          <line x1="80" y1="200" x2="300" y2="200" stroke="currentColor" strokeWidth="1" />
+          <line x1="300" y1="60" x2="300" y2="340" stroke="currentColor" strokeWidth="1" />
+          <line x1="300" y1="260" x2="520" y2="260" stroke="currentColor" strokeWidth="1" />
+          <line x1="295" y1="200" x2="305" y2="200" className="stroke-pure dark:stroke-dark-surface" strokeWidth="2.5" />
+          <path
+            d="M 295 200 Q 295 185 305 185"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="0.5"
+            strokeDasharray="2,2"
+          />
+        </>
+      )}
 
       {/* Cota superior */}
       <line x1="80" y1="42" x2="520" y2="42" stroke="currentColor" strokeWidth="0.5" />
@@ -396,22 +422,22 @@ function BlueprintSVG({ project }: { project: BlueprintProject }) {
         fill="currentColor"
         transform="rotate(-90 46 200)"
       >
-        18.00 M
+        {project.span ? project.span.split(" EN ")[0] : "14.20 M"}
       </text>
 
       {/* Cota interior crujía */}
-      <line x1="80" y1="360" x2="300" y2="360" stroke="var(--color-moss)" strokeWidth="0.5" />
-      <line x1="80" y1="356" x2="80" y2="364" stroke="var(--color-moss)" strokeWidth="0.5" />
-      <line x1="300" y1="356" x2="300" y2="364" stroke="var(--color-moss)" strokeWidth="0.5" />
+      <line x1="80" y1="360" x2="300" y2="360" className="stroke-moss dark:stroke-moss-bright" strokeWidth="0.75" />
+      <line x1="80" y1="356" x2="80" y2="364" className="stroke-moss dark:stroke-moss-bright" strokeWidth="0.75" />
+      <line x1="300" y1="356" x2="300" y2="364" className="stroke-moss dark:stroke-moss-bright" strokeWidth="0.75" />
       <text
         x="190"
         y="372"
         textAnchor="middle"
         fontSize="9"
         fontFamily="Space Mono, monospace"
-        fill="var(--color-moss)"
+        className="fill-moss dark:fill-moss-bright"
       >
-        CRUJÍA 6.80 M
+        CRUJÍA {crujia.toUpperCase()}
       </text>
 
       {/* Norte */}
@@ -436,23 +462,10 @@ function BlueprintSVG({ project }: { project: BlueprintProject }) {
         <line x1="0" y1="-3" x2="0" y2="3" stroke="currentColor" strokeWidth="0.5" />
         <line x1="40" y1="-3" x2="40" y2="3" stroke="currentColor" strokeWidth="0.5" />
         <line x1="80" y1="-3" x2="80" y2="3" stroke="currentColor" strokeWidth="0.5" />
-        <text
-          x="0"
-          y="12"
-          fontSize="7"
-          fontFamily="Space Mono, monospace"
-          fill="currentColor"
-        >
+        <text x="0" y="12" fontSize="7" fontFamily="Space Mono, monospace" fill="currentColor">
           0
         </text>
-        <text
-          x="80"
-          y="12"
-          fontSize="7"
-          fontFamily="Space Mono, monospace"
-          fill="currentColor"
-          textAnchor="end"
-        >
+        <text x="80" y="12" fontSize="7" fontFamily="Space Mono, monospace" fill="currentColor" textAnchor="end">
           10 M
         </text>
       </g>

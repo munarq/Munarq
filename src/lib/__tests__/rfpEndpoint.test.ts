@@ -133,4 +133,26 @@ describe("/api/rfp endpoint validation and security suite", () => {
     expect(blockedRes.status).toBe(429);
     expect(blockedRes.body.error).toBe("too_many_requests");
   });
+
+  it("POST /api/analyze rejects out-of-range structural parameters and returns 400", async () => {
+    const res = await request(app)
+      .post("/api/analyze")
+      .set("x-forwarded-for", "10.0.1.7")
+      .send({
+        span: 200, // exceeds 50m limit
+        load: 5,
+        material: "Madera CLT FSC",
+        co2: 120,
+        deltaMm: 10,
+      });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe("invalid_payload");
+  });
+
+  it("returns JSON 404 for unknown /api routes", async () => {
+    const res = await request(app).get("/api/non-existent");
+    expect(res.status).toBe(404);
+    expect(res.body.error).toBe("not_found");
+  });
 });

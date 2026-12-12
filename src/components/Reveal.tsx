@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
+function prefersReducedMotion(): boolean {
+  if (typeof window === "undefined") return false;
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
 export function Reveal({
   children,
   className = "",
@@ -10,9 +15,10 @@ export function Reveal({
   delay?: number;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [shown, setShown] = useState(false);
+  const [shown, setShown] = useState(prefersReducedMotion);
 
   useEffect(() => {
+    if (shown) return;
     const el = ref.current;
     if (!el) return;
     const io = new IntersectionObserver(
@@ -26,14 +32,14 @@ export function Reveal({
     );
     io.observe(el);
     return () => io.disconnect();
-  }, []);
+  }, [shown]);
 
   return (
     <div
       ref={ref}
-      style={{ transitionDelay: `${delay}ms` }}
-      className={`transition-all duration-700 ease-out ${
-        shown ? "opacity-100 translate-y-0" : "opacity-0 translate-y-6"
+      style={delay > 0 ? { transitionDelay: `${delay}ms` } : undefined}
+      className={`transition-[opacity,transform] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+        shown ? "opacity-100 translate-y-0" : "opacity-0 translate-y-5"
       } ${className}`}
     >
       {children}

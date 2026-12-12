@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { lazy, Suspense, useState, useEffect, useCallback } from "react";
 import { Navbar } from "./components/Navbar";
 import { Hero } from "./components/Hero";
 import { SelectedWorks } from "./components/SelectedWorks";
@@ -7,26 +7,49 @@ import { Manifesto } from "./components/Manifesto";
 import { ResearchLab } from "./components/ResearchLab";
 import { Resources } from "./components/Resources";
 import { Footer } from "./components/Footer";
-import { ProjectBlueprintModal } from "./components/ProjectBlueprintModal";
-import { CommissionModal } from "./components/CommissionModal";
 import { useTheme } from "./lib/useTheme";
+
+const ProjectBlueprintModal = lazy(() =>
+  import("./components/ProjectBlueprintModal").then((m) => ({
+    default: m.ProjectBlueprintModal,
+  }))
+);
+const ContactModal = lazy(() =>
+  import("./components/ContactModal").then((m) => ({
+    default: m.ContactModal,
+  }))
+);
+const BriefModal = lazy(() =>
+  import("./components/BriefModal").then((m) => ({
+    default: m.BriefModal,
+  }))
+);
 
 export default function App() {
   const { theme, toggle } = useTheme();
   const [activeProjectSlug, setActiveProjectSlug] = useState<string | null>(null);
-  const [isCommissionOpen, setIsCommissionOpen] = useState(false);
+  const [isContactOpen, setIsContactOpen] = useState(false);
+  const [isBriefOpen, setIsBriefOpen] = useState(false);
 
   useEffect(() => {
     const handleHashChange = () => {
       const hash = window.location.hash;
       if (hash && hash.startsWith("#project-")) {
         setActiveProjectSlug(hash.replace("#project-", ""));
-        setIsCommissionOpen(false);
-      } else if (hash === "#rfp" || hash === "#commission") {
-        setIsCommissionOpen(true);
+        setIsContactOpen(false);
+        setIsBriefOpen(false);
+      } else if (hash === "#brief") {
+        setIsBriefOpen(true);
+        setIsContactOpen(false);
+        setActiveProjectSlug(null);
+      } else if (hash === "#contact" || hash === "#rfp" || hash === "#commission") {
+        setIsContactOpen(true);
+        setIsBriefOpen(false);
         setActiveProjectSlug(null);
       } else {
         setActiveProjectSlug(null);
+        setIsContactOpen(false);
+        setIsBriefOpen(false);
       }
     };
 
@@ -42,14 +65,22 @@ export default function App() {
     }
   }, []);
 
-  const handleOpenCommission = useCallback(() => {
+  const handleOpenContact = useCallback(() => {
     setActiveProjectSlug(null);
-    setIsCommissionOpen(true);
+    setIsBriefOpen(false);
+    setIsContactOpen(true);
   }, []);
 
-  const handleCloseCommission = useCallback(() => {
-    setIsCommissionOpen(false);
-    if (window.location.hash === "#rfp" || window.location.hash === "#commission") {
+  const handleCloseContact = useCallback(() => {
+    setIsContactOpen(false);
+    if (window.location.hash === "#contact" || window.location.hash === "#rfp" || window.location.hash === "#commission") {
+      history.replaceState(null, "", window.location.pathname + window.location.search);
+    }
+  }, []);
+
+  const handleCloseBrief = useCallback(() => {
+    setIsBriefOpen(false);
+    if (window.location.hash === "#brief") {
       history.replaceState(null, "", window.location.pathname + window.location.search);
     }
   }, []);
@@ -59,25 +90,32 @@ export default function App() {
       <Navbar
         theme={theme}
         onToggleTheme={toggle}
-        onOpenCommission={handleOpenCommission}
+        onOpenContact={handleOpenContact}
       />
       <main>
-        <Hero />
+        <Hero onOpenContact={handleOpenContact} />
         <SelectedWorks />
-        <Practice onOpenCommission={handleOpenCommission} />
+        <Practice onOpenContact={handleOpenContact} />
         <Manifesto />
         <ResearchLab />
         <Resources />
       </main>
-      <Footer onOpenCommission={handleOpenCommission} />
-      <ProjectBlueprintModal
-        projectSlug={activeProjectSlug}
-        onClose={handleCloseProjectModal}
-      />
-      <CommissionModal
-        isOpen={isCommissionOpen}
-        onClose={handleCloseCommission}
-      />
+      <Footer onOpenContact={handleOpenContact} />
+      <Suspense fallback={null}>
+        {activeProjectSlug && (
+          <ProjectBlueprintModal
+            projectSlug={activeProjectSlug}
+            onClose={handleCloseProjectModal}
+          />
+        )}
+        {isContactOpen && (
+          <ContactModal
+            isOpen={isContactOpen}
+            onClose={handleCloseContact}
+          />
+        )}
+        {isBriefOpen && <BriefModal onClose={handleCloseBrief} />}
+      </Suspense>
     </>
   );
 }

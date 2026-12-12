@@ -52,10 +52,10 @@ export function Resources() {
         {/* ── Nota inferior ──────────────────────────── */}
         <footer className="mt-12 flex flex-col md:flex-row md:items-center md:justify-between gap-4 pt-8 border-t border-onyx/20 dark:border-concrete/20">
           <p className="font-mono text-[10px] tracking-[0.2em] uppercase text-carbon dark:text-concrete/50">
-            Todos los recursos incluyen licencia de uso único · Soporte vía studio@munarq.mx
+            Todos los recursos incluyen licencia de uso único · Soporte vía munarq.studio@gmail.com
           </p>
           <a
-            href="mailto:studio@munarq.mx?subject=Consulta%20recursos%20MUNΛRQ"
+            href="mailto:munarq.studio@gmail.com?subject=Consulta%20recursos%20MUNΛRQ"
             className="font-ui font-semibold text-[10px] tracking-editorial uppercase text-moss dark:text-moss-bright hover:underline underline-offset-4"
           >
             Consultar licencias extendidas →
@@ -97,21 +97,17 @@ function ResourceRow({
             reversed ? "md:order-1 md:col-start-1" : "md:col-start-7"
           }`}
         >
-          {/* Header: index + format chip + versión */}
-          <div className="flex items-center gap-3 mb-4">
-            <span className="font-mono text-[10px] text-carbon dark:text-concrete/60">
-              {resource.index}
+          {/* Header: index · format · versión */}
+          <div className="flex items-center gap-2.5 mb-4 font-mono text-[10px] tracking-[0.18em] uppercase tabular-nums">
+            <span className="text-moss dark:text-moss-bright font-medium">
+              ( {resource.index} )
             </span>
-            <span
-              className={`font-ui font-semibold text-[9px] tracking-[0.18em] uppercase px-2 py-0.5 border ${
-                resource.status === "available"
-                  ? "border-moss dark:border-moss-bright text-moss dark:text-moss-bright"
-                  : "border-carbon/40 dark:border-concrete/30 text-carbon dark:text-concrete/60"
-              }`}
-            >
+            <span className="text-carbon/40 dark:text-concrete/30" aria-hidden="true">·</span>
+            <span className="font-ui font-semibold text-onyx dark:text-concrete">
               {resource.format}
             </span>
-            <span className="font-mono text-[10px] text-carbon dark:text-concrete/50">
+            <span className="text-carbon/40 dark:text-concrete/30" aria-hidden="true">·</span>
+            <span className="text-carbon dark:text-concrete/50">
               {resource.version}
             </span>
           </div>
@@ -132,13 +128,13 @@ function ResourceRow({
           </p>
 
           {/* Specs — filas Tapia */}
-          <dl className="mt-6 space-y-0 border-t border-onyx/15 dark:border-concrete/15">
+          <dl className="mt-6 space-y-0 border-t border-onyx/15 dark:border-concrete/15 tabular-nums">
             {resource.specs.map((spec) => (
               <div
                 key={spec.label}
-                className="flex items-baseline justify-between py-2 border-b border-onyx/10 dark:border-concrete/10"
+                className="flex items-baseline justify-between gap-4 py-2 border-b border-onyx/10 dark:border-concrete/10"
               >
-                <dt className="font-ui text-[10px] tracking-[0.14em] uppercase text-carbon dark:text-concrete/60">
+                <dt className="font-ui text-[10px] tracking-[0.14em] uppercase text-carbon dark:text-concrete/60 shrink-0">
                   {spec.label}
                 </dt>
                 <dd className="font-ui font-medium text-xs text-onyx dark:text-concrete text-right">
@@ -154,7 +150,7 @@ function ResourceRow({
               <p className="font-ui font-semibold text-[9px] tracking-[0.18em] uppercase text-moss dark:text-moss-bright mb-1">
                 {resource.status === "available" ? "Adquisición" : "Tarifa de lanzamiento"}
               </p>
-              <p className="font-mono text-2xl text-onyx dark:text-concrete whitespace-nowrap">
+              <p className="font-mono text-2xl text-onyx dark:text-concrete whitespace-nowrap tabular-nums">
                 ${resource.priceMXN.toLocaleString("es-MX")}
                 <span className="text-xs text-carbon dark:text-concrete/60 ml-1">
                   MXN
@@ -173,7 +169,7 @@ function ResourceRow({
               </a>
             ) : (
               <a
-                href={`mailto:${resource.waitlistEmail ?? "studio@munarq.mx"}?subject=Lista%20de%20espera%20·%20${encodeURIComponent(resource.title)}`}
+                href={`mailto:${resource.waitlistEmail ?? "munarq.studio@gmail.com"}?subject=Lista%20de%20espera%20·%20${encodeURIComponent(resource.title)}`}
                 className="inline-flex items-center gap-2 px-5 py-3 border border-onyx/40 dark:border-concrete/40 text-onyx dark:text-concrete font-ui font-semibold text-[10px] tracking-editorial uppercase hover:border-moss hover:text-moss dark:hover:border-moss-bright dark:hover:text-moss-bright transition-colors whitespace-nowrap"
               >
                 Lista de espera →
@@ -215,6 +211,10 @@ function FormatSpecimen({
 }) {
   return (
     <div className="absolute inset-0 flex items-center justify-center p-6 md:p-8">
+      {/* Cruces de replanteo Tapia */}
+      <span className="absolute top-3 left-3 font-mono text-[10px] text-carbon/40 dark:text-concrete/25 select-none" aria-hidden>+</span>
+      <span className="absolute top-3 right-3 font-mono text-[10px] text-carbon/40 dark:text-concrete/25 select-none" aria-hidden>+</span>
+      <span className="absolute bottom-3 left-3 font-mono text-[10px] text-carbon/40 dark:text-concrete/25 select-none" aria-hidden>+</span>
       <svg
         viewBox="0 0 400 300"
         className="w-full h-full text-onyx dark:text-concrete"
@@ -225,7 +225,7 @@ function FormatSpecimen({
         {format === "WEB TOOL" && <WebToolSpecimen />}
         {format === "DOCUMENTO" && <DocumentSpecimen />}
       </svg>
-      <span className="absolute bottom-3 right-3 font-mono text-[9px] text-carbon dark:text-concrete/40">
+      <span className="absolute bottom-3 right-3 font-mono text-[9px] text-carbon dark:text-concrete/45 tabular-nums">
         {version}
       </span>
     </div>
@@ -238,7 +238,6 @@ function ExcelSpecimen() {
   const rows = 8;
   return (
     <g>
-      {/* Header de columnas */}
       {cols.map((c, i) => (
         <text
           key={c}
@@ -253,7 +252,6 @@ function ExcelSpecimen() {
           {c}
         </text>
       ))}
-      {/* Grid */}
       {Array.from({ length: rows + 1 }).map((_, i) => (
         <line
           key={`h${i}`}
@@ -278,7 +276,6 @@ function ExcelSpecimen() {
           strokeWidth="0.5"
         />
       ))}
-      {/* Celdas con datos */}
       {[
         [1, 0], [2, 0], [3, 0],
         [1, 1], [3, 1],
@@ -296,16 +293,14 @@ function ExcelSpecimen() {
           fillOpacity="0.08"
         />
       ))}
-      {/* Celda moss destacada */}
       <rect
         x={40 + 3 * 60 + 2}
         y={40 + 6 * 24 + 2}
         width="56"
         height="20"
-        fill="#61752D"
-        fillOpacity="0.85"
+        className="fill-moss dark:fill-moss-bright"
+        fillOpacity="0.88"
       />
-      {/* Anotación */}
       <text
         x="40"
         y="270"
@@ -324,20 +319,16 @@ function ExcelSpecimen() {
 function BimSpecimen() {
   return (
     <g>
-      {/* Isometric box */}
       <g stroke="currentColor" strokeWidth="0.8" fill="none" opacity="0.9">
-        <path d="M 100 140 L 180 100 L 260 140 L 180 180 Z" />
-        <path d="M 100 140 L 100 220 L 180 260 L 180 180" />
-        <path d="M 180 180 L 260 220 L 260 140" />
-        {/* Columnas */}
-        <line x1="130" y1="120" x2="130" y2="200" opacity="0.4" strokeDasharray="2,3" />
-        <line x1="210" y1="120" x2="210" y2="200" opacity="0.4" strokeDasharray="2,3" />
-        {/* Nivel */}
-        <path d="M 100 180 L 180 220 L 260 180" opacity="0.3" strokeDasharray="2,3" />
+        <path d="M 90 140 L 170 100 L 250 140 L 170 180 Z" />
+        <path d="M 90 140 L 90 220 L 170 260 L 170 180" />
+        <path d="M 170 180 L 250 220 L 250 140" />
+        <line x1="120" y1="120" x2="120" y2="200" opacity="0.4" strokeDasharray="2,3" />
+        <line x1="200" y1="120" x2="200" y2="200" opacity="0.4" strokeDasharray="2,3" />
+        <path d="M 90 180 L 170 220 L 250 180" opacity="0.3" strokeDasharray="2,3" />
       </g>
-      {/* Arrows + tabla de extracción */}
-      <g stroke="#61752D" strokeWidth="1" fill="none">
-        <path d="M 270 140 L 320 140" markerEnd="url(#bim-arrow)" />
+      <g className="stroke-moss dark:stroke-moss-bright" strokeWidth="1" fill="none">
+        <path d="M 262 140 L 302 140" markerEnd="url(#bim-arrow)" />
       </g>
       <defs>
         <marker
@@ -349,20 +340,18 @@ function BimSpecimen() {
           markerHeight="6"
           orient="auto-start-reverse"
         >
-          <path d="M 0 0 L 10 5 L 0 10 z" fill="#61752D" />
+          <path d="M 0 0 L 10 5 L 0 10 z" className="fill-moss dark:fill-moss-bright" />
         </marker>
       </defs>
-      {/* Mini tabla */}
-      <g fontFamily="Space Mono, monospace" fontSize="7" fill="currentColor" opacity="0.6">
-        <text x="315" y="125">QTO</text>
-        <text x="315" y="145">m³  12.4</text>
-        <text x="315" y="158">m²  86.2</text>
-        <text x="315" y="171">kg  428</text>
+      <g fontFamily="Space Mono, monospace" fontSize="7.5" fill="currentColor" opacity="0.72">
+        <text x="314" y="122" className="fill-moss dark:fill-moss-bright" fontWeight="700">QTO</text>
+        <text x="314" y="143">m³  12.4</text>
+        <text x="314" y="157">m²  86.2</text>
+        <text x="314" y="171">kg  428</text>
       </g>
-      {/* Anotación */}
       <text
         x="40"
-        y="285"
+        y="282"
         fontSize="8"
         fontFamily="Space Mono, monospace"
         fill="currentColor"
@@ -378,7 +367,6 @@ function BimSpecimen() {
 function WebToolSpecimen() {
   return (
     <g>
-      {/* Browser frame */}
       <rect
         x="40"
         y="60"
@@ -389,12 +377,10 @@ function WebToolSpecimen() {
         fill="none"
         opacity="0.8"
       />
-      {/* Top bar */}
       <line x1="40" y1="80" x2="360" y2="80" stroke="currentColor" strokeWidth="0.5" opacity="0.5" />
       {[52, 62, 72].map((x, i) => (
         <circle key={i} cx={x} cy={70} r="2" fill="currentColor" opacity="0.4" />
       ))}
-      {/* Sliders */}
       {[0, 1, 2].map((i) => (
         <g key={i}>
           <line
@@ -410,7 +396,7 @@ function WebToolSpecimen() {
             cx={60 + [160, 200, 120][i]}
             cy={105 + i * 40}
             r="4"
-            fill={i === 1 ? "#61752D" : "currentColor"}
+            className={i === 1 ? "fill-moss dark:fill-moss-bright" : "fill-current"}
             opacity={i === 1 ? "1" : "0.7"}
           />
           <text
@@ -425,13 +411,12 @@ function WebToolSpecimen() {
           </text>
         </g>
       ))}
-      {/* Output */}
       <text
         x="40"
         y="265"
         fontSize="9"
         fontFamily="Space Mono, monospace"
-        fill="#61752D"
+        className="fill-moss dark:fill-moss-bright"
         fontWeight="700"
       >
         128 pax · OK
@@ -456,11 +441,10 @@ function DocumentSpecimen() {
   const cols = 4;
   const cellW = 60;
   const cellH = 22;
-  const x0 = 100;
-  const y0 = 70;
+  const x0 = 80;
+  const y0 = 65;
   return (
     <g>
-      {/* Documento */}
       <rect
         x={x0 - 10}
         y={y0 - 10}
@@ -471,7 +455,6 @@ function DocumentSpecimen() {
         strokeWidth="0.8"
         opacity="0.6"
       />
-      {/* Grid */}
       {Array.from({ length: rows + 1 }).map((_, i) => (
         <line
           key={`h${i}`}
@@ -496,7 +479,6 @@ function DocumentSpecimen() {
           strokeWidth="0.5"
         />
       ))}
-      {/* Celdas coloreadas — verde/neutral */}
       {[
         [1, 1], [2, 1],
         [1, 2],
@@ -509,11 +491,10 @@ function DocumentSpecimen() {
           y={y0 + cy * cellH + 1}
           width={cellW - 2}
           height={cellH - 2}
-          fill={i % 3 === 0 ? "#61752D" : "currentColor"}
-          fillOpacity={i % 3 === 0 ? "0.8" : "0.1"}
+          className={i % 3 === 0 ? "fill-moss dark:fill-moss-bright" : "fill-current"}
+          fillOpacity={i % 3 === 0 ? "0.85" : "0.1"}
         />
       ))}
-      {/* Anotación */}
       <text
         x="40"
         y="270"

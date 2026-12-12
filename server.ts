@@ -6,15 +6,17 @@ import { fileURLToPath } from "node:url";
 import fs from "node:fs/promises";
 import { existsSync } from "node:fs";
 import crypto from "node:crypto";
+import os from "node:os";
 
 dotenv.config();
 
+const isTestEnv = process.env.NODE_ENV === "test" || Boolean(process.env.VITEST);
 const isStrict = process.env.STRICT_MODE === "true";
 const PORT = process.env.NODE_ENV === "production"
   ? Number(process.env.PORT ?? 8080)
   : Number(process.env.API_PORT ?? 3001);
-const DATA_DIR = path.join(process.cwd(), "data");
-const LEADS_FILE = path.join(DATA_DIR, "rfp_leads.json");
+const DATA_DIR = isTestEnv ? os.tmpdir() : path.join(process.cwd(), "data");
+const LEADS_FILE = path.join(DATA_DIR, isTestEnv ? "munarq-vitest-rfp-leads.json" : "rfp_leads.json");
 
 // Fail-fast or warning on ephemeral filesystems without webhook in production
 if (!process.env.RFP_WEBHOOK_URL && process.env.NODE_ENV === "production") {
@@ -160,6 +162,7 @@ app.post("/api/rfp", async (req, res) => {
   }
 
   // 3. Payload validation
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   if (
     !clientName ||
     typeof clientName !== "string" ||
@@ -167,7 +170,7 @@ app.post("/api/rfp", async (req, res) => {
     clientName.length > 120 ||
     !clientEmail ||
     typeof clientEmail !== "string" ||
-    !clientEmail.includes("@") ||
+    !emailRegex.test(clientEmail.trim()) ||
     clientEmail.length > 120
   ) {
     res.status(400).json({ error: "invalid_payload", message: "Nombre y correo electrónico válidos son obligatorios." });
@@ -204,14 +207,14 @@ app.post("/api/rfp", async (req, res) => {
     isCorporateEmail,
     clientName: clientName.trim(),
     clientEmail: clientEmail.trim().toLowerCase(),
-    clientPhone: typeof clientPhone === "string" ? clientPhone.trim() : null,
-    typology: typeof typology === "string" ? typology.trim() : "No especificado",
+    clientPhone: typeof clientPhone === "string" ? clientPhone.trim().slice(0, 40) : null,
+    typology: typeof typology === "string" ? typology.trim().slice(0, 120) : "No especificado",
     areaM2,
-    timeline: typeof timeline === "string" ? timeline.trim() : null,
-    zone: typeof zone === "string" ? zone.trim() : null,
-    tectonicSystem: typeof tectonicSystem === "string" ? tectonicSystem.trim() : null,
-    environmentalObjective: typeof environmentalObjective === "string" ? environmentalObjective.trim() : null,
-    siteLocationNotes: typeof siteLocationNotes === "string" ? siteLocationNotes.trim() : null,
+    timeline: typeof timeline === "string" ? timeline.trim().slice(0, 80) : null,
+    zone: typeof zone === "string" ? zone.trim().slice(0, 80) : null,
+    tectonicSystem: typeof tectonicSystem === "string" ? tectonicSystem.trim().slice(0, 120) : null,
+    environmentalObjective: typeof environmentalObjective === "string" ? environmentalObjective.trim().slice(0, 1000) : null,
+    siteLocationNotes: typeof siteLocationNotes === "string" ? siteLocationNotes.trim().slice(0, 2000) : null,
     status: "new",
   };
 
@@ -245,7 +248,7 @@ app.post("/api/rfp", async (req, res) => {
         },
         body: JSON.stringify({
           ...newLead,
-          destinationEmail: "studio@munarq.mx",
+          destinationEmail: "munarq.studio@gmail.com",
         }),
         signal: AbortSignal.timeout(5000), // 5s timeout prevents hanging requests
       });
@@ -359,6 +362,10 @@ app.post("/api/analyze", async (req, res) => {
     console.error("[analyze] gemini error", err);
     res.json({ text: fallback, source: "fallback" });
   }
+});
+
+app.use("/api", (_req, res) => {
+  res.status(404).json({ error: "not_found", message: "Ruta de API no encontrada." });
 });
 
 if (process.env.NODE_ENV === "production") {

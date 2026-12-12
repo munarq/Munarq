@@ -1,4 +1,6 @@
-export function Hero() {
+import heroTectonicImg from "@/assets/images/hero_tectonic_monolith_1796460610012.jpg";
+
+export function Hero({ onOpenContact }: { onOpenContact?: () => void }) {
   return (
     <section
       id="top"
@@ -7,7 +9,7 @@ export function Hero() {
       {/* ── Imagen de fondo con overlay calibrado ───────────────────────── */}
       <div className="absolute inset-0 z-0">
         <img
-          src="https://images.unsplash.com/photo-1487958449943-2429e8be8625?w=2400&q=80&auto=format&fit=crop"
+          src={heroTectonicImg}
           alt="MUNΛRQ Arquitectura Tectónica"
           aria-hidden
           fetchPriority="high"
@@ -180,16 +182,26 @@ export function Hero() {
 
             <div>
               <span className="font-ui text-[10px] tracking-[0.14em] uppercase text-concrete/50 block mb-1">
-                Protocolo de Encargos
+                Contacto & Conversación
               </span>
-              <a
-                href="#rfp"
-                className="font-ui text-[11px] text-concrete hover:text-moss-bright transition-colors uppercase font-medium flex items-center gap-1"
-              >
-                Pliego RFP 2026 →
-              </a>
+              {onOpenContact ? (
+                <button
+                  type="button"
+                  onClick={onOpenContact}
+                  className="font-ui text-[11px] text-concrete hover:text-moss-bright transition-colors uppercase font-medium flex items-center gap-1 cursor-pointer"
+                >
+                  Iniciar Conversación →
+                </button>
+              ) : (
+                <a
+                  href="#contact"
+                  className="font-ui text-[11px] text-concrete hover:text-moss-bright transition-colors uppercase font-medium flex items-center gap-1"
+                >
+                  Iniciar Conversación →
+                </a>
+              )}
               <p className="text-[10px] text-concrete/70 font-sans mt-0.5">
-                Recepción técnica activa
+                Recepción directa activa
               </p>
             </div>
           </div>
