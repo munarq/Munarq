@@ -500,29 +500,78 @@ function ToolsManager({
           </Field>
         </div>
 
-        <div className="grid sm:grid-cols-2 gap-4">
-          <Field label="Clave Componente Nativo (si native)">
+        <div className="border border-onyx/15 dark:border-concrete/15 bg-concrete/60 dark:bg-dark-canvas p-4 text-xs font-sans text-carbon dark:text-concrete/75">
+          {form.integrationType === "native" ? (
+            <span>
+              <strong className="font-mono uppercase text-[10px] text-onyx dark:text-concrete mr-2">
+                [NATIVE]
+              </strong>
+              Ejecuta un componente React compilado dentro de la plataforma. Requiere seleccionar una
+              capacidad registrada en el núcleo.
+            </span>
+          ) : form.integrationType === "embedded" ? (
+            <span>
+              <strong className="font-mono uppercase text-[10px] text-moss dark:text-moss-bright mr-2">
+                [EMBEDDED]
+              </strong>
+              Se registra 100% desde el CMS sin tocar código React. Requiere una URL externa{" "}
+              <span className="font-mono">https://</span> aislada en contenedor sandbox.
+            </span>
+          ) : (
+            <span>
+              <strong className="font-mono uppercase text-[10px] text-moss dark:text-moss-bright mr-2">
+                [EXTERNAL]
+              </strong>
+              Se registra 100% desde el CMS y abre el despliegue independiente o paquete externo en
+              pestaña nueva.
+            </span>
+          )}
+        </div>
+
+        {form.integrationType === "native" ? (
+          <Field label="Capacidad Nativa Registrada (código fuente)">
             <select
+              required
               value={form.nativeComponentKey || ""}
-              onChange={(e) => setForm({ ...form, nativeComponentKey: e.target.value })}
+              onChange={(e) =>
+                setForm({
+                  ...form,
+                  nativeComponentKey: e.target.value,
+                  externalUrl: "",
+                })
+              }
               className={INPUT_CLS}
             >
-              <option value="">Ninguno</option>
+              <option value="">Selecciona componente registrado…</option>
               <option value="structural-beam-lab">structural-beam-lab</option>
               <option value="envelope-thermal-matrix">envelope-thermal-matrix</option>
               <option value="carbon-transect-estimator">carbon-transect-estimator</option>
             </select>
           </Field>
-          <Field label="URL Externa / Embebida (https:// o /ruta)">
+        ) : (
+          <Field
+            label={
+              form.integrationType === "embedded"
+                ? "URL Externa Aislada (https:// obligatorio)"
+                : "URL Externa o Destino del Módulo (https://)"
+            }
+          >
             <input
-              type="text"
+              type="url"
+              required
               value={form.externalUrl || ""}
-              onChange={(e) => setForm({ ...form, externalUrl: e.target.value })}
+              onChange={(e) =>
+                setForm({
+                  ...form,
+                  externalUrl: e.target.value,
+                  nativeComponentKey: "",
+                })
+              }
               placeholder="https://tools.munarq.mx/..."
               className={INPUT_CLS}
             />
           </Field>
-        </div>
+        )}
 
         <Field label="Descripción corta">
           <textarea

@@ -55,35 +55,35 @@ export function Footer({ onOpenContact }: FooterProps) {
               MUNΛRQ
             </Link>
             <p className="font-sans text-sm leading-relaxed text-concrete/70 max-w-sm">
-              Eco-brutalism architecture, biophilic systems, and modular computational tools.
-              The website is permanent infrastructure; tools and research evolve dynamically.
+              Arquitectura eco-brutalista, sistemas biofílicos e instrumentos computacionales.
+              La web es infraestructura permanente; herramientas e investigación evolucionan de forma modular.
             </p>
           </div>
 
           {/* Columna 2: Architecture Sections */}
           <div className="md:col-span-3 md:col-start-7">
             <h4 className="font-ui font-semibold text-[10px] tracking-editorial uppercase text-moss-bright mb-6 border-b border-concrete/20 pb-2">
-              Platform
+              Plataforma
             </h4>
             <ul className="space-y-3 font-ui text-xs tracking-wider uppercase text-concrete/85">
-              <li><Link to="/studio" className="hover:text-moss-bright transition-colors">01 · Studio</Link></li>
-              <li><Link to="/projects" className="hover:text-moss-bright transition-colors">02 · Projects</Link></li>
-              <li><Link to="/research" className="hover:text-moss-bright transition-colors">03 · Research</Link></li>
-              <li><Link to="/tools" className="hover:text-moss-bright transition-colors">04 · Tools</Link></li>
-              <li><Link to="/resources" className="hover:text-moss-bright transition-colors">05 · Resources</Link></li>
-              <li><Link to="/contact" className="hover:text-moss-bright transition-colors">06 · Contact</Link></li>
+              <li><Link to="/studio" className="hover:text-moss-bright transition-colors">01 · Estudio</Link></li>
+              <li><Link to="/projects" className="hover:text-moss-bright transition-colors">02 · Proyectos</Link></li>
+              <li><Link to="/research" className="hover:text-moss-bright transition-colors">03 · Investigación</Link></li>
+              <li><Link to="/tools" className="hover:text-moss-bright transition-colors">04 · Herramientas</Link></li>
+              <li><Link to="/resources" className="hover:text-moss-bright transition-colors">05 · Recursos</Link></li>
+              <li><Link to="/contact" className="hover:text-moss-bright transition-colors">06 · Contacto</Link></li>
             </ul>
           </div>
 
           {/* Columna 3: Ethos & Administration */}
           <div className="md:col-span-3 md:col-start-10">
             <h4 className="font-ui font-semibold text-[10px] tracking-editorial uppercase text-moss-bright mb-6 border-b border-concrete/20 pb-2">
-              Ethos & CMS
+              Práctica & CMS
             </h4>
             <ul className="space-y-3 font-sans text-sm text-concrete/85">
-              <li>Eco-Brutalism & Mineral Mass</li>
-              <li>Biophilic Envelopes</li>
-              <li>Modular Engineering</li>
+              <li>Tectónica mineral & masa térmica</li>
+              <li>Envolventes biofílicas</li>
+              <li>Ingeniería computacional modular</li>
               <li className="pt-2 border-t border-concrete/10">
                 <Link
                   to="/admin"
@@ -99,10 +99,10 @@ export function Footer({ onOpenContact }: FooterProps) {
         {/* Línea Inferior */}
         <div className="pt-8 border-t border-concrete/20 flex flex-col md:flex-row justify-between items-center gap-4">
           <p className="font-mono text-[9px] tracking-[0.2em] uppercase text-concrete/50">
-            © {new Date().getFullYear()} MUNΛRQ. All rights reserved.
+            © {new Date().getFullYear()} MUNΛRQ. Todos los derechos reservados.
           </p>
           <p className="font-mono text-[9px] tracking-[0.2em] uppercase text-concrete/50 text-center md:text-right">
-            Mission Driven Architecture · {cms.homepage.studioLocation}
+            Arquitectura · Investigación · Computación · {cms.homepage.studioLocation}
           </p>
         </div>
       </div>

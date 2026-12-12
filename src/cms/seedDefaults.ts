@@ -9,11 +9,11 @@ import type {
 } from "../core/types/platform.ts";
 
 export const DEFAULT_NAVIGATION: NavItemConfig[] = [
-  { id: "studio", label: "Studio", path: "/studio", visible: true, order: 1 },
-  { id: "projects", label: "Projects", path: "/projects", visible: true, order: 2 },
-  { id: "research", label: "Research", path: "/research", visible: true, order: 3 },
-  { id: "tools", label: "Tools", path: "/tools", visible: true, order: 4 },
-  { id: "resources", label: "Resources", path: "/resources", visible: true, order: 5 },
+  { id: "studio", label: "Estudio", path: "/studio", visible: true, order: 1 },
+  { id: "projects", label: "Proyectos", path: "/projects", visible: true, order: 2 },
+  { id: "research", label: "Investigación", path: "/research", visible: true, order: 3 },
+  { id: "tools", label: "Herramientas", path: "/tools", visible: true, order: 4 },
+  { id: "resources", label: "Recursos", path: "/resources", visible: true, order: 5 },
 ];
 
 export const DEFAULT_HOMEPAGE_SETTINGS: HomepageSettings = {
@@ -96,7 +96,7 @@ export const DEFAULT_PROJECTS: ProjectItem[] = [
     description:
       "Monolito ciclópeo encastrado en ladera basáltica. La masa térmica del hormigón visto y los muros de tierra compactada amortiguan la oscilación térmica diurna, mientras una cubierta vegetal de especies rupícolas filtra el agua de escorrentía.",
     system: "Muros portantes de hormigón ciclópeo + Envolvente higrotérmica",
-    carbonMetric: "-38% CO₂ eq vs. media regional",
+    carbonMetric: "−38% CO₂e (estimación A1–A3 vs. referencia regional)",
     materials: [
       {
         name: "Hormigón ciclópeo",
@@ -117,8 +117,8 @@ export const DEFAULT_PROJECTS: ProjectItem[] = [
         co2: "−14 kg/m²",
       },
     ],
-    datum: "±0.00 M · COTA DE CORTE 1,840 MSNM",
-    span: "14.20 M EN CRUJÍA PRINCIPAL",
+    datum: "±0.00 m · Cota de corte 1,840 m s. n. m.",
+    span: "14.20 m en crujía principal",
     crujia: "7.10 m",
     height: "3.80 m",
     levels: "02",
@@ -140,7 +140,7 @@ export const DEFAULT_PROJECTS: ProjectItem[] = [
     description:
       "Intervención efímera permanente articulada mediante cantera verde oaxaqueña y juntas secas de cal apagada. Su geometría optimiza la ventilación por efecto chimenea y proporciona sombra continua a la plaza adyacente.",
     system: "Estructura autoportante de cantera tallada + Articulaciones en seco",
-    carbonMetric: "92 kg CO₂/m² (ciclo de vida A1-A3)",
+    carbonMetric: "92 kg CO₂e/m² (estimación A1–A3)",
     materials: [
       {
         name: "Cantera verde de Magdalena",
@@ -161,8 +161,8 @@ export const DEFAULT_PROJECTS: ProjectItem[] = [
         co2: "+1,420 kg/m³",
       },
     ],
-    datum: "±0.00 M · COTA PATIO 1,550 MSNM",
-    span: "8.60 M EN VOLADIZO LATERAL",
+    datum: "±0.00 m · Cota patio 1,550 m s. n. m.",
+    span: "8.60 m en voladizo lateral",
     crujia: "5.40 m",
     height: "4.60 m",
     levels: "01",
@@ -205,8 +205,8 @@ export const DEFAULT_PROJECTS: ProjectItem[] = [
         co2: "−310 kg/m³",
       },
     ],
-    datum: "±0.00 M · COTA AZOTEA 2,240 MSNM",
-    span: "18.00 M EN NAVE BIOCLIMÁTICA",
+    datum: "±0.00 m · Cota azotea 2,240 m s. n. m.",
+    span: "18.00 m en nave bioclimática",
     crujia: "9.00 m",
     height: "7.20 m",
     levels: "02",

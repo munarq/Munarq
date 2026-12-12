@@ -82,6 +82,7 @@ function queueWriteLead(newLead: Record<string, unknown>): Promise<void> {
 }
 
 const app = express();
+app.set("trust proxy", 1);
 app.use(express.json({ limit: "256kb" }));
 
 // In-memory IP rate limiters
@@ -123,6 +124,23 @@ setInterval(() => {
   }
 }, 5 * 60 * 1000);
 
+const SLUG_REGEX = /^[a-z0-9][a-z0-9-]{0,79}$/;
+const REGISTERED_NATIVE_KEYS = new Set([
+  "structural-beam-lab",
+  "envelope-thermal-matrix",
+  "carbon-transect-estimator",
+]);
+
+function auditAdminAction(
+  req: AuthRequest,
+  action: "UPSERT" | "DELETE" | "PATCH",
+  entity: string,
+  target: string
+): void {
+  const actor = req.user?.email ?? "unknown";
+  console.log(`[CMS AUDIT] ${new Date().toISOString()} actor=${actor} action=${action} entity=${entity} target=${target}`);
+}
+
 const requireAdmin = async (
   req: AuthRequest,
   res: Response,
@@ -131,9 +149,17 @@ const requireAdmin = async (
   try {
     const uid = req.user?.uid;
     const email = req.user?.email ?? "";
+    const emailVerified = req.user?.email_verified === true;
     const name = typeof req.user?.name === "string" ? req.user.name : null;
     if (!uid || !email) {
       res.status(401).json({ error: "unauthorized", message: "Cuenta autenticada sin correo verificable." });
+      return;
+    }
+    if (!emailVerified) {
+      res.status(403).json({
+        error: "email_not_verified",
+        message: "Tu correo de Google debe estar verificado para acceder a la consola administrativa.",
+      });
       return;
     }
     const dbUser = await getOrCreateUser(uid, email, name);
@@ -211,14 +237,26 @@ app.get("/api/admin/cms", requireAuth, requireAdmin, async (_req, res) => {
   }
 });
 
-app.put("/api/admin/projects", requireAuth, requireAdmin, async (req, res) => {
+app.put("/api/admin/projects", requireAuth, requireAdmin, async (req: AuthRequest, res) => {
   const body = req.body ?? {};
-  if (!body.slug || !body.title || typeof body.slug !== "string" || typeof body.title !== "string") {
-    res.status(400).json({ error: "invalid_payload", message: "El slug y el título del proyecto son obligatorios." });
+  const slug = typeof body.slug === "string" ? body.slug.trim().toLowerCase() : "";
+  if (
+    !SLUG_REGEX.test(slug) ||
+    typeof body.title !== "string" ||
+    !body.title.trim() ||
+    typeof body.location !== "string" ||
+    !body.location.trim() ||
+    !["DRAFT", "PUBLISHED", "ARCHIVED"].includes(body.status || "PUBLISHED")
+  ) {
+    res.status(400).json({
+      error: "invalid_payload",
+      message: "Slug válido (a-z, 0-9, guiones), título, ubicación y estado válido son obligatorios.",
+    });
     return;
   }
   try {
-    const saved = await upsertProject(body);
+    const saved = await upsertProject({ ...body, slug });
+    auditAdminAction(req, "UPSERT", "project", saved.slug);
     res.json({ ok: true, project: saved });
   } catch (err) {
     console.error("[admin/projects] upsert error:", err);
@@ -226,9 +264,10 @@ app.put("/api/admin/projects", requireAuth, requireAdmin, async (req, res) => {
   }
 });
 
-app.delete("/api/admin/projects/:slug", requireAuth, requireAdmin, async (req, res) => {
+app.delete("/api/admin/projects/:slug", requireAuth, requireAdmin, async (req: AuthRequest, res) => {
   try {
     await deleteProjectBySlug(req.params.slug);
+    auditAdminAction(req, "DELETE", "project", req.params.slug);
     res.json({ ok: true });
   } catch (err) {
     console.error("[admin/projects] delete error:", err);
@@ -236,14 +275,25 @@ app.delete("/api/admin/projects/:slug", requireAuth, requireAdmin, async (req, r
   }
 });
 
-app.put("/api/admin/research", requireAuth, requireAdmin, async (req, res) => {
+app.put("/api/admin/research", requireAuth, requireAdmin, async (req: AuthRequest, res) => {
   const body = req.body ?? {};
-  if (!body.slug || !body.title || typeof body.slug !== "string" || typeof body.title !== "string") {
-    res.status(400).json({ error: "invalid_payload", message: "El slug y el título del artículo son obligatorios." });
+  const slug = typeof body.slug === "string" ? body.slug.trim().toLowerCase() : "";
+  if (
+    !SLUG_REGEX.test(slug) ||
+    typeof body.title !== "string" ||
+    !body.title.trim() ||
+    !["ECOLOGY", "MATERIALS", "COMPUTATIONAL", "BIOCLIMATIC"].includes(body.discipline) ||
+    !["DRAFT", "PUBLISHED", "ARCHIVED"].includes(body.status || "PUBLISHED")
+  ) {
+    res.status(400).json({
+      error: "invalid_payload",
+      message: "Slug válido, título, disciplina y estado válido son obligatorios.",
+    });
     return;
   }
   try {
-    const saved = await upsertResearch(body);
+    const saved = await upsertResearch({ ...body, slug });
+    auditAdminAction(req, "UPSERT", "research", saved.slug);
     res.json({ ok: true, article: saved });
   } catch (err) {
     console.error("[admin/research] upsert error:", err);
@@ -251,9 +301,10 @@ app.put("/api/admin/research", requireAuth, requireAdmin, async (req, res) => {
   }
 });
 
-app.delete("/api/admin/research/:slug", requireAuth, requireAdmin, async (req, res) => {
+app.delete("/api/admin/research/:slug", requireAuth, requireAdmin, async (req: AuthRequest, res) => {
   try {
     await deleteResearchBySlug(req.params.slug);
+    auditAdminAction(req, "DELETE", "research", req.params.slug);
     res.json({ ok: true });
   } catch (err) {
     console.error("[admin/research] delete error:", err);
@@ -261,24 +312,46 @@ app.delete("/api/admin/research/:slug", requireAuth, requireAdmin, async (req, r
   }
 });
 
-app.put("/api/admin/modules", requireAuth, requireAdmin, async (req, res) => {
+app.put("/api/admin/modules", requireAuth, requireAdmin, async (req: AuthRequest, res) => {
   const body = req.body ?? {};
+  const slug = typeof body.slug === "string" ? body.slug.trim().toLowerCase() : "";
   const allowedCategories = new Set(["BIM", "STRUCTURAL", "ENVIRONMENTAL", "COMPUTATIONAL"]);
   const allowedStatuses = new Set(["DRAFT", "BETA", "PUBLISHED", "ARCHIVED"]);
+  const integrationType = body.integrationType || "native";
   if (
-    !body.slug ||
-    !body.name ||
+    !SLUG_REGEX.test(slug) ||
+    typeof body.name !== "string" ||
+    !body.name.trim() ||
     !allowedCategories.has(body.category) ||
-    !allowedStatuses.has(body.status)
+    !allowedStatuses.has(body.status) ||
+    !["native", "embedded", "external"].includes(integrationType)
   ) {
     res.status(400).json({
       error: "invalid_payload",
-      message: "Slug, nombre, categoría y estado válidos son obligatorios para registrar un módulo.",
+      message: "Slug válido, nombre, categoría, estado e integración válidos son obligatorios.",
     });
     return;
   }
+  if (integrationType === "native" && !REGISTERED_NATIVE_KEYS.has(body.nativeComponentKey)) {
+    res.status(400).json({
+      error: "invalid_native_key",
+      message: "Un módulo nativo debe referenciar una capacidad registrada en el código fuente.",
+    });
+    return;
+  }
+  if (integrationType === "embedded") {
+    const safeEmbeddedUrl = sanitizeSafeUrl(body.externalUrl, false);
+    if (!safeEmbeddedUrl.startsWith("https://") && !safeEmbeddedUrl.startsWith("http://")) {
+      res.status(400).json({
+        error: "invalid_embedded_url",
+        message: "Un módulo embebido requiere una URL externa http(s):// aislada.",
+      });
+      return;
+    }
+  }
   try {
-    const saved = await upsertModule(body);
+    const saved = await upsertModule({ ...body, slug, integrationType });
+    auditAdminAction(req, "UPSERT", "module", saved.slug);
     res.json({ ok: true, module: saved });
   } catch (err) {
     console.error("[admin/modules] upsert error:", err);
@@ -286,9 +359,10 @@ app.put("/api/admin/modules", requireAuth, requireAdmin, async (req, res) => {
   }
 });
 
-app.delete("/api/admin/modules/:slug", requireAuth, requireAdmin, async (req, res) => {
+app.delete("/api/admin/modules/:slug", requireAuth, requireAdmin, async (req: AuthRequest, res) => {
   try {
     await deleteModuleBySlug(req.params.slug);
+    auditAdminAction(req, "DELETE", "module", req.params.slug);
     res.json({ ok: true });
   } catch (err) {
     console.error("[admin/modules] delete error:", err);
@@ -296,14 +370,25 @@ app.delete("/api/admin/modules/:slug", requireAuth, requireAdmin, async (req, re
   }
 });
 
-app.put("/api/admin/resources", requireAuth, requireAdmin, async (req, res) => {
+app.put("/api/admin/resources", requireAuth, requireAdmin, async (req: AuthRequest, res) => {
   const body = req.body ?? {};
-  if (!body.slug || !body.title || typeof body.slug !== "string" || typeof body.title !== "string") {
-    res.status(400).json({ error: "invalid_payload", message: "El slug y el título del recurso son obligatorios." });
+  const slug = typeof body.slug === "string" ? body.slug.trim().toLowerCase() : "";
+  if (
+    !SLUG_REGEX.test(slug) ||
+    typeof body.title !== "string" ||
+    !body.title.trim() ||
+    !["EXCEL", "BIM", "WEB TOOL", "DOCUMENTO"].includes(body.format) ||
+    !["available", "coming-soon", "archived"].includes(body.status)
+  ) {
+    res.status(400).json({
+      error: "invalid_payload",
+      message: "Slug válido, título, formato y estado válidos son obligatorios.",
+    });
     return;
   }
   try {
-    const saved = await upsertResource(body);
+    const saved = await upsertResource({ ...body, slug });
+    auditAdminAction(req, "UPSERT", "resource", saved.slug);
     res.json({ ok: true, resource: saved });
   } catch (err) {
     console.error("[admin/resources] upsert error:", err);
@@ -311,9 +396,10 @@ app.put("/api/admin/resources", requireAuth, requireAdmin, async (req, res) => {
   }
 });
 
-app.delete("/api/admin/resources/:slug", requireAuth, requireAdmin, async (req, res) => {
+app.delete("/api/admin/resources/:slug", requireAuth, requireAdmin, async (req: AuthRequest, res) => {
   try {
     await deleteResourceBySlug(req.params.slug);
+    auditAdminAction(req, "DELETE", "resource", req.params.slug);
     res.json({ ok: true });
   } catch (err) {
     console.error("[admin/resources] delete error:", err);
@@ -321,18 +407,20 @@ app.delete("/api/admin/resources/:slug", requireAuth, requireAdmin, async (req, 
   }
 });
 
-app.put("/api/admin/media", requireAuth, requireAdmin, async (req, res) => {
+app.put("/api/admin/media", requireAuth, requireAdmin, async (req: AuthRequest, res) => {
   const body = req.body ?? {};
+  const key = typeof body.key === "string" ? body.key.trim().toLowerCase() : "";
   const safeUrl = sanitizeSafeUrl(body.url, false);
-  if (!body.key || !body.title || !safeUrl || safeUrl === "/") {
+  if (!SLUG_REGEX.test(key) || typeof body.title !== "string" || !body.title.trim() || !safeUrl || safeUrl === "/") {
     res.status(400).json({
       error: "invalid_payload",
-      message: "Clave, título y URL válida (https:// o asset:) son obligatorios.",
+      message: "Clave válida (a-z, 0-9, guiones), título y URL válida (https:// o asset:) son obligatorios.",
     });
     return;
   }
   try {
-    const saved = await upsertMediaAsset({ ...body, url: safeUrl });
+    const saved = await upsertMediaAsset({ ...body, key, url: safeUrl });
+    auditAdminAction(req, "UPSERT", "media", saved.key);
     res.json({ ok: true, media: saved });
   } catch (err) {
     console.error("[admin/media] upsert error:", err);
@@ -340,9 +428,10 @@ app.put("/api/admin/media", requireAuth, requireAdmin, async (req, res) => {
   }
 });
 
-app.delete("/api/admin/media/:key", requireAuth, requireAdmin, async (req, res) => {
+app.delete("/api/admin/media/:key", requireAuth, requireAdmin, async (req: AuthRequest, res) => {
   try {
     await deleteMediaAssetByKey(req.params.key);
+    auditAdminAction(req, "DELETE", "media", req.params.key);
     res.json({ ok: true });
   } catch (err) {
     console.error("[admin/media] delete error:", err);
@@ -350,14 +439,37 @@ app.delete("/api/admin/media/:key", requireAuth, requireAdmin, async (req, res) 
   }
 });
 
-app.put("/api/admin/settings/:key", requireAuth, requireAdmin, async (req, res) => {
+app.put("/api/admin/settings/:key", requireAuth, requireAdmin, async (req: AuthRequest, res) => {
   const key = req.params.key;
+  const body = req.body ?? {};
   if (key !== "navigation" && key !== "homepage") {
     res.status(400).json({ error: "invalid_setting", message: "Clave de configuración no admitida." });
     return;
   }
+  if (key === "navigation") {
+    if (
+      !Array.isArray(body.items) ||
+      body.items.some(
+        (item: Record<string, unknown>) =>
+          typeof item?.id !== "string" ||
+          typeof item?.label !== "string" ||
+          typeof item?.path !== "string" ||
+          !item.path.startsWith("/")
+      )
+    ) {
+      res.status(400).json({ error: "invalid_navigation", message: "Estructura de navegación inválida." });
+      return;
+    }
+  }
+  if (key === "homepage") {
+    if (typeof body.studioEmail !== "string" || typeof body.heroTitlePrimary !== "string") {
+      res.status(400).json({ error: "invalid_homepage", message: "Configuración de portada inválida." });
+      return;
+    }
+  }
   try {
-    await saveSiteSetting(key, req.body ?? {});
+    await saveSiteSetting(key, body);
+    auditAdminAction(req, "UPSERT", "setting", key);
     res.json({ ok: true });
   } catch (err) {
     console.error("[admin/settings] save error:", err);
@@ -365,7 +477,7 @@ app.put("/api/admin/settings/:key", requireAuth, requireAdmin, async (req, res) 
   }
 });
 
-app.patch("/api/admin/leads/:referenceId", requireAuth, requireAdmin, async (req, res) => {
+app.patch("/api/admin/leads/:referenceId", requireAuth, requireAdmin, async (req: AuthRequest, res) => {
   const status = req.body?.status;
   if (!["new", "contacted", "qualified", "archived"].includes(status)) {
     res.status(400).json({ error: "invalid_status", message: "Estado de solicitud inválido." });
@@ -373,6 +485,7 @@ app.patch("/api/admin/leads/:referenceId", requireAuth, requireAdmin, async (req
   }
   try {
     await updateRfpLeadStatusDb(req.params.referenceId, status);
+    auditAdminAction(req, "PATCH", "lead", `${req.params.referenceId}->${status}`);
     res.json({ ok: true });
   } catch (err) {
     console.error("[admin/leads] patch error:", err);
@@ -381,7 +494,7 @@ app.patch("/api/admin/leads/:referenceId", requireAuth, requireAdmin, async (req
 });
 
 app.post("/api/rfp", async (req, res) => {
-  const clientIp = (req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim() || req.socket.remoteAddress || "unknown";
+  const clientIp = req.ip || req.socket.remoteAddress || "unknown";
 
   if (!checkRateLimit(clientIp, rfpRateLimitMap, MAX_RFP_REQUESTS_PER_WINDOW)) {
     res.status(429).json({
@@ -555,7 +668,7 @@ app.post("/api/rfp", async (req, res) => {
 });
 
 app.post("/api/analyze", async (req, res) => {
-  const clientIp = (req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim() || req.socket.remoteAddress || "unknown";
+  const clientIp = req.ip || req.socket.remoteAddress || "unknown";
 
   if (!checkRateLimit(clientIp, analyzeRateLimitMap, MAX_ANALYZE_REQUESTS_PER_WINDOW)) {
     res.status(429).json({

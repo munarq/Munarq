@@ -1,6 +1,12 @@
 import { useEffect } from "react";
 import { useCms } from "@/cms/CmsContext";
 import { resolveMediaSrc } from "@/core/media/assetMap";
+import { PlanBlueprintSVG } from "@/core/architecture/ProjectDrawings";
+import {
+  formatCarbonNotation,
+  formatDatumNotation,
+  getCarbonMethodologyNote,
+} from "@/core/architecture/formatters";
 
 // ─── Tipos ─────────────────────────────────────────────────────────────
 export interface BlueprintProject {
@@ -192,11 +198,17 @@ export function ProjectBlueprintModal({ project: propProject, projectSlug, onClo
             </div>
 
             <div className="border border-onyx/20 dark:border-concrete/20 bg-pure dark:bg-dark-surface">
-              <BlueprintSVG project={project} crujia={crujia} />
+              <PlanBlueprintSVG
+                project={{
+                  ...project,
+                  datum: formatDatumNotation(project.coords),
+                }}
+                crujia={crujia}
+              />
             </div>
 
             <p className="mt-3 font-mono text-[9px] tracking-[0.2em] uppercase text-carbon dark:text-concrete/50">
-              Corte esquemático · Cotas reales en metros
+              Corte y planta esquemática · Cotas reales en metros
             </p>
 
             {/* Identificación — tabla Tapia */}
@@ -266,8 +278,13 @@ export function ProjectBlueprintModal({ project: propProject, projectSlug, onClo
               </tbody>
             </table>
 
-            <p className="mt-4 font-mono text-[9px] tracking-[0.2em] uppercase text-carbon dark:text-concrete/50">
-              {project.carbonMetric ? `${project.carbonMetric} · EN 15804` : "Balance A1–A3 · EN 15804"}
+            <p className="mt-4 font-mono text-[9px] tracking-[0.18em] uppercase text-carbon dark:text-concrete/55">
+              {project.carbonMetric
+                ? `${formatCarbonNotation(project.carbonMetric)} · EN 15804`
+                : "Balance A1–A3 · EN 15804"}
+            </p>
+            <p className="mt-2 font-sans text-[11px] leading-relaxed text-carbon dark:text-concrete/60">
+              {getCarbonMethodologyNote(project.carbonMetric)}
             </p>
 
             {/* Acción */}
@@ -332,152 +349,5 @@ function Row({
         {value}
       </dd>
     </div>
-  );
-}
-
-// ─── SVG planta parametrizada por proyecto ─────────────────────────────
-function BlueprintSVG({ project, crujia }: { project: BlueprintProject; crujia: string }) {
-  const isPavilion = project.slug === "pabellon-mineral";
-  const isGreenhouse = project.slug === "invernadero-urbano";
-
-  return (
-    <svg
-      viewBox="0 0 600 400"
-      className="w-full h-auto text-onyx dark:text-concrete"
-      role="img"
-      aria-label={`Planta arquitectónica esquemática de ${project.title}`}
-    >
-      <defs>
-        <pattern id={`grid-${project.slug}`} width="20" height="20" patternUnits="userSpaceOnUse">
-          <path
-            d="M 20 0 L 0 0 0 20"
-            fill="none"
-            stroke="currentColor"
-            strokeOpacity="0.08"
-            strokeWidth="0.5"
-          />
-        </pattern>
-      </defs>
-      <rect x="0" y="0" width="600" height="400" fill={`url(#grid-${project.slug})`} />
-
-      {/* Contorno edificio */}
-      <rect
-        x="80"
-        y="60"
-        width="440"
-        height="280"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-      />
-
-      {/* Particiones específicas por tipología */}
-      {isPavilion ? (
-        <>
-          <line x1="80" y1="160" x2="520" y2="160" stroke="currentColor" strokeWidth="1" strokeDasharray="4,4" />
-          {[140, 220, 300, 380, 460].map((cx) => (
-            <rect key={cx} x={cx - 4} y={156} width="8" height="8" fill="currentColor" />
-          ))}
-          <line x1="360" y1="60" x2="360" y2="340" stroke="currentColor" strokeWidth="1" />
-        </>
-      ) : isGreenhouse ? (
-        <>
-          {[190, 300, 410].map((vx) => (
-            <line key={vx} x1={vx} y1="60" x2={vx} y2="340" stroke="currentColor" strokeWidth="0.8" />
-          ))}
-          <rect x="140" y="120" width="320" height="160" fill="none" stroke="currentColor" strokeWidth="0.75" strokeDasharray="3,3" />
-        </>
-      ) : (
-        <>
-          <line x1="80" y1="200" x2="300" y2="200" stroke="currentColor" strokeWidth="1" />
-          <line x1="300" y1="60" x2="300" y2="340" stroke="currentColor" strokeWidth="1" />
-          <line x1="300" y1="260" x2="520" y2="260" stroke="currentColor" strokeWidth="1" />
-          <line x1="295" y1="200" x2="305" y2="200" className="stroke-pure dark:stroke-dark-surface" strokeWidth="2.5" />
-          <path
-            d="M 295 200 Q 295 185 305 185"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="0.5"
-            strokeDasharray="2,2"
-          />
-        </>
-      )}
-
-      {/* Cota superior */}
-      <line x1="80" y1="42" x2="520" y2="42" stroke="currentColor" strokeWidth="0.5" />
-      <line x1="80" y1="38" x2="80" y2="46" stroke="currentColor" strokeWidth="0.5" />
-      <line x1="520" y1="38" x2="520" y2="46" stroke="currentColor" strokeWidth="0.5" />
-      <text
-        x="300"
-        y="36"
-        textAnchor="middle"
-        fontSize="9"
-        fontFamily="Space Mono, monospace"
-        fill="currentColor"
-      >
-        {project.area}
-      </text>
-
-      {/* Cota lateral izquierda */}
-      <line x1="58" y1="60" x2="58" y2="340" stroke="currentColor" strokeWidth="0.5" />
-      <line x1="54" y1="60" x2="62" y2="60" stroke="currentColor" strokeWidth="0.5" />
-      <line x1="54" y1="340" x2="62" y2="340" stroke="currentColor" strokeWidth="0.5" />
-      <text
-        x="46"
-        y="200"
-        textAnchor="middle"
-        fontSize="9"
-        fontFamily="Space Mono, monospace"
-        fill="currentColor"
-        transform="rotate(-90 46 200)"
-      >
-        {project.span ? project.span.split(" EN ")[0] : "14.20 M"}
-      </text>
-
-      {/* Cota interior crujía */}
-      <line x1="80" y1="360" x2="300" y2="360" className="stroke-moss dark:stroke-moss-bright" strokeWidth="0.75" />
-      <line x1="80" y1="356" x2="80" y2="364" className="stroke-moss dark:stroke-moss-bright" strokeWidth="0.75" />
-      <line x1="300" y1="356" x2="300" y2="364" className="stroke-moss dark:stroke-moss-bright" strokeWidth="0.75" />
-      <text
-        x="190"
-        y="372"
-        textAnchor="middle"
-        fontSize="9"
-        fontFamily="Space Mono, monospace"
-        className="fill-moss dark:fill-moss-bright"
-      >
-        CRUJÍA {crujia.toUpperCase()}
-      </text>
-
-      {/* Norte */}
-      <g transform="translate(555, 40)">
-        <line x1="0" y1="14" x2="0" y2="-6" stroke="currentColor" strokeWidth="0.8" />
-        <polygon points="0,-8 -4,-2 4,-2" fill="currentColor" />
-        <text
-          x="0"
-          y="26"
-          textAnchor="middle"
-          fontSize="8"
-          fontFamily="Space Mono, monospace"
-          fill="currentColor"
-        >
-          N
-        </text>
-      </g>
-
-      {/* Escala */}
-      <g transform="translate(80, 384)">
-        <line x1="0" y1="0" x2="80" y2="0" stroke="currentColor" strokeWidth="0.5" />
-        <line x1="0" y1="-3" x2="0" y2="3" stroke="currentColor" strokeWidth="0.5" />
-        <line x1="40" y1="-3" x2="40" y2="3" stroke="currentColor" strokeWidth="0.5" />
-        <line x1="80" y1="-3" x2="80" y2="3" stroke="currentColor" strokeWidth="0.5" />
-        <text x="0" y="12" fontSize="7" fontFamily="Space Mono, monospace" fill="currentColor">
-          0
-        </text>
-        <text x="80" y="12" fontSize="7" fontFamily="Space Mono, monospace" fill="currentColor" textAnchor="end">
-          10 M
-        </text>
-      </g>
-    </svg>
   );
 }

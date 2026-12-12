@@ -45,12 +45,24 @@ export function HybridModuleRunner({ module }: { module: MunarqModule }) {
   }
 
   const safeUrl = sanitizeSafeHref(module.externalUrl);
+  const isCrossOriginHttp = (() => {
+    if (!safeUrl || safeUrl.startsWith("/")) return false;
+    try {
+      const parsed = new URL(safeUrl);
+      if (typeof window !== "undefined" && parsed.origin === window.location.origin) {
+        return false;
+      }
+      return parsed.protocol === "https:" || parsed.protocol === "http:";
+    } catch {
+      return false;
+    }
+  })();
 
-  if (module.integrationType === "embedded" && safeUrl) {
+  if (module.integrationType === "embedded" && safeUrl && isCrossOriginHttp) {
     return (
       <div className="border border-onyx/20 dark:border-concrete/20 bg-pure dark:bg-dark-surface">
         <div className="flex items-center justify-between px-4 py-3 border-b border-onyx/15 dark:border-concrete/15 font-mono text-[10px] uppercase text-carbon dark:text-concrete/60">
-          <span>Contenedor de módulo integrado · {module.version}</span>
+          <span>Contenedor aislado (cross-origin sandbox) · {module.version}</span>
           <a
             href={safeUrl}
             target="_blank"
@@ -63,7 +75,8 @@ export function HybridModuleRunner({ module }: { module: MunarqModule }) {
         <iframe
           src={safeUrl}
           title={module.name}
-          sandbox="allow-scripts allow-same-origin allow-forms"
+          sandbox="allow-scripts allow-forms"
+          referrerPolicy="no-referrer"
           className="w-full h-[72vh] min-h-[520px] bg-concrete dark:bg-dark-canvas"
         />
       </div>

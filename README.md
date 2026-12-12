@@ -1,133 +1,111 @@
 # MUNΛRQ
-### Biocultural & Computational Architecture Studio
+### Biocultural & Computational Architecture Platform
 
 > *Mineral tectonics, vegetal envelopes.*  
-> Estudio de arquitectura eco-brutalista y biophilic que fusiona hormigón visto, estratos vegetales y diseño computacional.
+> Plataforma digital modular y estudio de arquitectura eco-brutalista y biophilic. Diseñada en dos capas: **Core permanente** (identidad visual, enrutamiento, CMS, autenticación y base de datos) + **Ecosistema de módulos** (herramientas nativas, embebidas y externas administradas sin reescribir la web).
 
 ---
 
-## 1. Identidad Visual & Brand Book
+## 1. Arquitectura en Dos Capas
 
-MUNΛRQ opera con una disciplina estética estricta inspirada en publicaciones canónicas de arquitectura (*El Croquis*, *Detail*, *Domus*):
+| Capa | Responsabilidad | Detalle |
+|---|---|---|
+| **Capa 01 — Core** | Infraestructura permanente | Sistema visual Brand Book 2.5 + Tapia, navegación en 6 secciones (`/studio`, `/projects`, `/research`, `/tools`, `/resources`, `/contact`), `/admin` CMS, Drizzle ORM + PostgreSQL y Firebase Auth. |
+| **Capa 02 — Modules** | Ecosistema extensible | Registro `MunarqModule` con soporte híbrido: **`native`** (componentes React compilados), **`embedded`** (iframes aislados cross-origin) y **`external`** (apps y paquetes independientes). |
 
-| Elemento | Especificación |
-|---|---|
-| **Paleta Principal** | **Concrete White** (`#F5F5F5`), **Onyx** (`#1A1A1A`), **Moss Green** (`#61752D` / `#8ba83b`) |
-| **Paleta Secundaria** | **Pure White** (`#FFFFFF`), **Carbon** (`#555555`), **Dark Canvas** (`#121212`), **Greige** (`#E8E6DF`) |
-| **Geometría** | Bordes ortogonales con **0px border-radius** universal. Profundidad resuelta con líneas perimetrales de **1px** (`box-shadow: none !important`). |
-| **Tratamiento Gráfico** | Imágenes en **escala de grises (100%)** con transición fluida a color y sutil micro-zoom (`scale(1.05)`) en interacción hover. |
-| **Tipografía** | **Cormorant** (Display y títulos serif), **Montserrat** (Monogramas y acentos), **Inter** (Texto editorial y UI), **Space Mono** (Metadatos, acotaciones y coordenadas). |
+Consulta la especificación completa en [`MUNARQ_PLATFORM_ARCHITECTURE_v1.0.md`](MUNARQ_PLATFORM_ARCHITECTURE_v1.0.md).
 
 ---
 
-## 2. Estructura del Repositorio
+## 2. Identidad Visual (Brand Book 2.5 + Tapia)
+
+- **Paleta:** Concrete White (`#F5F5F5`), Onyx (`#1A1A1A`), Moss Green (`#61752D` / `#8ba83b`), Greige (`#E8E6DF`), Dark Canvas (`#121212`).
+- **Geometría:** Bordes ortogonales (`0px border-radius`), sin sombras (`box-shadow: none`), retícula estructural con líneas perimetrales de `1px`.
+- **Tipografía:** `Cormorant` (display editorial), `Barlow` (UI técnica), `Inter` (lectura), `Space Mono` (métricas, coordenadas y versiones).
+
+---
+
+## 3. Estructura del Repositorio
 
 ```text
 munarq/
-├── .github/
-│   └── workflows/
-│       └── ci.yml               # CI automatizado (Typecheck + Vite + esbuild)
-├── public/
-│   ├── favicon.svg              # Isotipo geométrico en SVG
-│   └── robots.txt               # Directivas de indexación y sitemap
+├── .github/workflows/ci.yml         # CI: npm ci + lint + test + build
+├── public/                          # Favicon SVG, robots.txt y assets estáticos
 ├── src/
-│   ├── components/
-│   │   ├── Footer.tsx           # Pie de página y créditos editoriales
-│   │   ├── Hero.tsx             # Apertura editorial de pantalla completa
-│   │   ├── Manifesto.tsx        # Declaración doctrinal y tectónica
-│   │   ├── Navbar.tsx           # Navegación fija con selector de tema
-│   │   ├── ProjectBlueprintModal.tsx # Pliegos técnicos vectoriales (SVG 1:50)
-│   │   ├── ResearchLab.tsx      # Calculadora estructural y Mapeo Biocultural
-│   │   ├── Reveal.tsx           # Observer de aparición progresiva
-│   │   └── SelectedWorks.tsx    # Cuadrícula editorial de obras
-│   ├── lib/
-│   │   ├── api.ts               # Cliente HTTP para /api/analyze
-│   │   ├── projects.ts          # Fuente de datos normalizada de obras
-│   │   └── useTheme.ts          # Persistencia de tema claro/oscuro
-│   ├── App.tsx                  # Enrutador principal y controlador de hash
-│   ├── index.css                # Motor de estilos Tailwind v4 y variantes
-│   └── main.tsx                 # Entrada de aplicación React 19
-├── server.ts                    # Backend Express + @google/genai con fallback
-├── vite.config.ts               # Bundler Vite con proxy inverso /api -> :3001
-├── tsconfig.json                # Configuración TypeScript estricta
-├── metadata.json                # Descriptor de aplicación AI Studio
-├── .env.example                 # Variables de entorno documentadas
-└── package.json                 # Scripts de orquestación y dependencias
+│   ├── cms/                         # CmsContext, cmsClient y datos semilla (seedDefaults)
+│   ├── core/                        # Layout global (Navbar/Footer), Router SPA, tipos y media map
+│   ├── db/                          # Esquema Drizzle PostgreSQL, pool pg y repositorio CRUD
+│   ├── lib/                         # Firebase client/admin, API client y tests Vitest
+│   ├── middleware/                  # Verificación de ID Tokens Firebase y lista ADMIN_EMAILS
+│   ├── modules/                     # Calculadoras nativas + HybridModuleRunner (registry.tsx)
+│   ├── website/                     # Páginas públicas (/studio, /projects, /research, /tools, /resources, /contact) + /admin
+│   └── components/                  # Modales técnicos (Blueprint SVG 1:50, Project Brief)
+├── server.ts                        # Servidor unificado Express + Vite middleware (:3000 dev / :8080 prod)
+├── firebase-applet-config.json      # Configuración pública de Firebase Auth
+├── MUNARQ_PLATFORM_ARCHITECTURE_v1.0.md
+├── package.json
+└── vite.config.ts
 ```
 
 ---
 
-## 3. Stack Tecnológico
+## 4. Stack Tecnológico
 
-- **Frontend**: React 19, TypeScript, Tailwind CSS v4, Lucide Icons, Motion.
-- **Backend**: Express 4, Node.js 20+, `tsx`, `esbuild`.
-- **Inteligencia Artificial**: `@google/genai` (modelo `gemini-3.8-flash`) con degradación determinista matemática local si no se configura API key.
-- **Seguridad**: Validación estricta de cotas en payload, rate limiter por IP en memoria y variables de entorno protegidas en el servidor.
+- **Frontend:** React 19, TypeScript, Tailwind CSS v4, Lucide Icons, Motion.
+- **Backend:** Express 4, Node.js 20+, `tsx`, `esbuild`.
+- **Base de Datos:** PostgreSQL (Cloud SQL) mediante `drizzle-orm` y `pg` (`8` tablas: `users`, `projects`, `research_articles`, `modules`, `resources`, `media_assets`, `site_settings`, `rfp_leads`).
+- **Autenticación:** Firebase Authentication (`firebase` en cliente + `firebase-admin` en servidor) con verificación de correo y rol `admin` controlado por servidor.
+- **IA Opcional:** `@google/genai` (`gemini-2.5-flash`) en `/api/analyze` con respaldo matemático determinista si no existe `GEMINI_API_KEY`.
+- **Pruebas:** Vitest + Supertest (`26+` pruebas unitarias, de seguridad y de aceptación E2E).
 
 ---
 
-## 4. Instalación y Ejecución Local
+## 5. Variables de Entorno Verificadas
 
-### Prerrequisitos
-- Node.js `>= 20.0.0`
-- npm `>= 10.0.0`
+Estas son las variables leídas directamente por el código fuente (plantilla en `.env.example`):
 
-### 1. Clonar e instalar dependencias
+| Variable | Requerida | Propósito |
+|---|---|---|
+| `SQL_HOST`, `SQL_USER`, `SQL_PASSWORD`, `SQL_DB_NAME` | Sí (PostgreSQL) | Conexión a Cloud SQL PostgreSQL en ejecución |
+| `SQL_ADMIN_USER`, `SQL_ADMIN_PASSWORD` | Migraciones | Push de esquema con `drizzle-kit` |
+| `ADMIN_EMAILS` | Opcional | Lista separada por comas de correos Google autorizados para `/admin` |
+| `GEMINI_API_KEY` | Opcional | Habilita análisis Gemini en `/api/analyze` |
+| `RFP_WEBHOOK_URL` | Opcional | Reenvío secundario de leads de `/api/rfp` |
+| `STRICT_MODE` | Opcional | Exige persistencia estricta (`"true"`) |
+| `PORT` | Opcional | Puerto del servidor (`3000` dev / `8080` prod) |
+
+Firebase Auth utiliza `firebase-applet-config.json` para el proyecto y cliente OAuth.
+
+---
+
+## 6. Instalación, Desarrollo y Pruebas
+
 ```bash
-git clone https://github.com/tu-usuario/munarq.git
-cd munarq
-npm install
-```
-
-### 2. Configurar variables de entorno
-Copia la plantilla `.env.example`:
-```bash
+npm ci
 cp .env.example .env
-```
-Edita `.env` con tus credenciales:
-```env
-GEMINI_API_KEY="AIzaSy..."       # Opcional (degrada a cálculo local si falta)
-PORT="3001"                     # Puerto del backend Express
+npm run dev      # Express + Vite middleware unificados en http://localhost:3000
 ```
 
-### 3. Iniciar entorno de desarrollo
-```bash
-npm run dev
-```
-- **Cliente Web**: `http://localhost:3000`
-- **API Express**: `http://localhost:3001` (con proxy automático `/api` desde Vite)
-
----
-
-## 5. Scripts de Compilación y Producción
-
-| Comando | Acción |
+| Comando | Descripción |
 |---|---|
-| `npm run lint` | Ejecuta verificación estricta de tipos (`tsc --noEmit`). |
-| `npm run build` | Compila frontend con Vite y empaqueta `server.ts` con esbuild en `dist/server.js`. |
-| `npm run start` | Inicia el servidor de producción sirviendo la API y el bundle estático. |
+| `npm run lint` | Verificación estricta de tipos (`tsc --noEmit`) |
+| `npm test` | Ejecuta la suite de pruebas (`vitest run`) |
+| `npm run build` | Compila cliente en `dist/` y servidor en `dist/server.js` |
+| `npm start` | Ejecuta el servidor en modo producción (`NODE_ENV=production`) |
 
 ---
 
-## 6. Endpoints de la API
+## 7. API Principal
 
-### `GET /api/health`
-Estado del servicio y disponibilidad de credenciales Gemini.
-
-### `POST /api/analyze`
-Genera un análisis estructural y bioclimático editorial para vigas simplemente apoyadas.
-- **Rate Limit**: 20 solicitudes / minuto por IP.
-- **Cotas**: Luz (`1.0` a `50.0` m), Carga (`0.5` a `100.0` kN/m²).
-- **Respuesta**:
-```json
-{
-  "text": "Párrafo editorial analizando inercia, deflexión y carbono embebido...",
-  "source": "gemini" // o "fallback" si opera sin clave externa
-}
-```
+- **Públicas:** `GET /api/health`, `GET /api/cms/bootstrap`, `POST /api/rfp`, `POST /api/analyze`.
+- **Administrativas (requieren Bearer Firebase ID Token + rol `admin`):**
+  - `GET /api/admin/me`, `GET /api/admin/cms`
+  - `PUT` / `DELETE` para `/api/admin/projects`, `/api/admin/research`, `/api/admin/modules`, `/api/admin/resources`, `/api/admin/media`
+  - `PUT /api/admin/settings/:key` (`navigation` | `homepage`)
+  - `PATCH /api/admin/leads/:referenceId`
 
 ---
 
-## 7. Licencia
+## 8. Licencia
 
-Código bajo [Licencia MIT](LICENSE). Fotografías y material arquitectónico propiedad intelectual de MUNΛRQ Studio.
+Código bajo [Licencia MIT](LICENSE). Fotografías, documentos técnicos y obras pertenecen a **MUNΛRQ Studio**.

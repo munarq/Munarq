@@ -1,26 +1,38 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import request from "supertest";
-import { eq, inArray } from "drizzle-orm";
+import { inArray } from "drizzle-orm";
 import { app } from "../../../server";
 import { adminAuth } from "../firebase-admin";
 import { db, isDatabaseConfigured } from "../../db/index";
 import { users } from "../../db/schema";
 
-const TEST_TOKENS: Record<string, { uid: string; email: string; name: string }> = {
+const TEST_TOKENS: Record<
+  string,
+  { uid: string; email: string; name: string; email_verified: boolean }
+> = {
   "token-admin-1": {
     uid: "test-admin-1",
     email: "arqmoonu@gmail.com",
     name: "MUNARQ Founder",
+    email_verified: true,
   },
   "token-admin-2": {
     uid: "test-admin-2",
     email: "munarq.studio@gmail.com",
     name: "MUNARQ Studio",
+    email_verified: true,
+  },
+  "token-unverified-admin": {
+    uid: "test-admin-unverified",
+    email: "arqmoonu@gmail.com",
+    name: "Unverified Spoof",
+    email_verified: false,
   },
   "token-non-admin": {
     uid: "test-visitor-1",
     email: "visitor@external-client.org",
     name: "External Visitor",
+    email_verified: true,
   },
 };
 
@@ -231,8 +243,46 @@ describe("MUNΛRQ Platform E2E Acceptance Suite", () => {
     }
   });
 
-  it("blocks unsafe URL schemes (javascript:) on modules and media assets", async () => {
+  it("blocks unverified admin emails, invalid native keys, relative embedded URLs, and unsafe URL schemes", async () => {
+    const unverifiedRes = await request(app)
+      .get("/api/admin/cms")
+      .set("Authorization", "Bearer token-unverified-admin");
+    expect(unverifiedRes.status).toBe(403);
+    expect(unverifiedRes.body.error).toBe("email_not_verified");
+
     if (!isDatabaseConfigured()) return;
+
+    const badNative = await request(app)
+      .put("/api/admin/modules")
+      .set("Authorization", "Bearer token-admin-1")
+      .send({
+        slug: "bad-native-key",
+        name: "Bad Native",
+        description: "Invalid component key.",
+        category: "STRUCTURAL",
+        version: "1.0.0",
+        status: "DRAFT",
+        integrationType: "native",
+        nativeComponentKey: "non-existent-component",
+      });
+    expect(badNative.status).toBe(400);
+    expect(badNative.body.error).toBe("invalid_native_key");
+
+    const badEmbedded = await request(app)
+      .put("/api/admin/modules")
+      .set("Authorization", "Bearer token-admin-1")
+      .send({
+        slug: "bad-embedded-same-origin",
+        name: "Same Origin Embed",
+        description: "Must reject internal relative paths.",
+        category: "BIM",
+        version: "1.0.0",
+        status: "DRAFT",
+        integrationType: "embedded",
+        externalUrl: "/admin",
+      });
+    expect(badEmbedded.status).toBe(400);
+    expect(badEmbedded.body.error).toBe("invalid_embedded_url");
 
     const mediaRes = await request(app)
       .put("/api/admin/media")

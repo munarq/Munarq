@@ -171,7 +171,7 @@ export function Navbar({
               onClick={() => setOpen(false)}
               className="font-ui text-xs tracking-editorial uppercase text-onyx dark:text-concrete hover:text-moss dark:hover:text-moss-bright py-1"
             >
-              Contact
+              Contacto
             </Link>
             <button
               type="button"
